@@ -5,6 +5,29 @@ const store = {
   add(e) { const h = this.get(); h.push(e); localStorage.setItem("history", JSON.stringify(h)); },
 };
 
+// ---------- temas ----------
+const THEMES = [
+  { id: "lagoa", name: "lagoa", colors: ["#0e7c7b", "#17bebb", "#d4f4dd", "#d62246", "#4b1d3f"] },
+  { id: "gelo", name: "gelo aero", colors: ["#ffeaee", "#7f675b", "#0075f2", "#00f2f2", "#096b72"] },
+  { id: "pessego", name: "pêssego", colors: ["#eef4d4", "#daefb3", "#ea9e8d", "#d64550", "#1c2826"] },
+  { id: "chiclete", name: "chiclete", colors: ["#2274a5", "#f75c03", "#f1c40f", "#d90368", "#00cc66"] },
+];
+const setTheme = (id) => { document.documentElement.dataset.theme = id; localStorage.setItem("theme", id); };
+function themeSheet() {
+  const cur = document.documentElement.dataset.theme || "lagoa";
+  const bg = document.createElement("div"); bg.className = "sheet-bg";
+  bg.innerHTML = `<div class="sheet"><h2>${ic("palette")} temas</h2></div>`;
+  const sheet = bg.firstChild;
+  THEMES.forEach((t) => {
+    const b = document.createElement("button"); b.className = "theme" + (t.id === cur ? " on" : "");
+    b.innerHTML = `${t.name}<span class="sw">${t.colors.map((c) => `<i style="background:${c}"></i>`).join("")}</span>`;
+    b.onclick = () => { setTheme(t.id); bg.remove(); };
+    sheet.appendChild(b);
+  });
+  bg.onclick = (e) => { if (e.target === bg) bg.remove(); };
+  document.body.appendChild(bg);
+}
+
 // ---------- ícones (SVG) ----------
 const ICONS = {
   grid: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
@@ -30,39 +53,56 @@ const ICONS = {
   moon: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
   rotate: '<path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/>',
   chair: '<path d="M6 3v10M6 13h12M18 13v8M6 13v8M6 8h6"/>',
+  palette: '<circle cx="13.5" cy="6.5" r=".6"/><circle cx="17.5" cy="10.5" r=".6"/><circle cx="8.5" cy="7.5" r=".6"/><circle cx="6.5" cy="12.5" r=".6"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/>',
 };
 const ic = (n) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>`;
 
-// ---------- animação em código (cinemática por ângulos) ----------
+// ---------- animação em código: IK de 2 ossos (mãos e pés presos nos alvos) ----------
 const RAD = Math.PI / 180, NS = "http://www.w3.org/2000/svg";
-const KEYS = ["t", "hd", "a1", "a2", "l1", "l2", "fa1", "fa2", "fl1", "fl2", "lift"];
-const dirDown = (a, l) => [Math.sin(a * RAD) * l, Math.cos(a * RAD) * l];
-const add = (p, q) => [p[0] + q[0], p[1] + q[1]];
+const LEN = { torso: 26, head: 12, ua: 14, fa: 13, th: 18, sh: 18 };
+const DEF_EP = [-1, 0.3], DEF_KP = [1, 0];
 const ease = (t) => (1 - Math.cos(Math.PI * t)) / 2;
+const add = (p, q) => [p[0] + q[0], p[1] + q[1]];
+const dirDown = (a, l) => [Math.sin(a * RAD) * l, Math.cos(a * RAD) * l];
 
-function normFrames(frames) {
-  return frames.map((f) => {
-    const o = { ...f };
-    o.fa1 ??= o.a1; o.fa2 ??= o.a2; o.fl1 ??= o.l1; o.fl2 ??= o.l2;
-    return o;
-  });
+// resolve ossos a->b ligando a raiz R ao alvo T; "pref" escolhe o lado da dobra (cotovelo/joelho). Nunca desconecta.
+function ik(R, T, a, b, pref) {
+  const dx = T[0] - R[0], dy = T[1] - R[1];
+  const d = Math.min(Math.max(Math.hypot(dx, dy), Math.abs(a - b) + 0.01), a + b - 0.01);
+  const base = Math.atan2(dy, dx);
+  const A = Math.acos(Math.max(-1, Math.min(1, (a * a + d * d - b * b) / (2 * a * d))));
+  const E = [R[0] + Math.cos(base) * d, R[1] + Math.sin(base) * d], mp = [(R[0] + E[0]) / 2, (R[1] + E[1]) / 2];
+  const c1 = [R[0] + Math.cos(base + A) * a, R[1] + Math.sin(base + A) * a];
+  const c2 = [R[0] + Math.cos(base - A) * a, R[1] + Math.sin(base - A) * a];
+  const s1 = (c1[0] - mp[0]) * pref[0] + (c1[1] - mp[1]) * pref[1], s2 = (c2[0] - mp[0]) * pref[0] + (c2[1] - mp[1]) * pref[1];
+  return [R, s1 >= s2 ? c1 : c2, E];
 }
-function joints(p) {
-  const sh = [Math.sin(p.t * RAD) * 26, -Math.cos(p.t * RAD) * 26];
-  const hd = [sh[0] + Math.sin((p.t + p.hd) * RAD) * 12, sh[1] - Math.cos((p.t + p.hd) * RAD) * 12];
-  const arm = (a1, a2) => { const e = add(sh, dirDown(a1, 14)); return [sh, e, add(e, dirDown(a2, 13))]; };
-  const leg = (l1, l2) => { const k = dirDown(l1, 18); return [[0, 0], k, add(k, dirDown(l2, 18))]; };
-  return { sh, hd, na: arm(p.a1, p.a2), fa: arm(p.fa1, p.fa2), nl: leg(p.l1, p.l2), fl: leg(p.fl1, p.fl2) };
+const fk = (R, ang, a, b) => { const M = add(R, dirDown(ang[0], a)); return [R, M, add(M, dirDown(ang[1], b))]; };
+const unit = (v, def) => { const l = Math.hypot(v[0], v[1]); return l < 0.5 ? def : [v[0] / l, v[1] / l]; };
+
+// transforma um frame escrito à mão em alvos numéricos interpoláveis
+function prep(f) {
+  const hip = f.hip;
+  const t = f.sh ? Math.atan2(f.sh[0] - hip[0], -(f.sh[1] - hip[1])) / RAD : (f.t || 0);
+  const S = [hip[0] + Math.sin(t * RAD) * LEN.torso, hip[1] - Math.cos(t * RAD) * LEN.torso];
+  const arm = (hand, ang, ep) => hand ? ik(S, hand, LEN.ua, LEN.fa, ep || DEF_EP) : fk(S, ang || [0, 0], LEN.ua, LEN.fa);
+  const leg = (foot, ang, kp) => foot ? ik(hip, foot, LEN.th, LEN.sh, kp || DEF_KP) : fk(hip, ang || [0, 0], LEN.th, LEN.sh);
+  const na = arm(f.hand, f.a, f.ep);
+  const fa = f.fhand ? arm(f.fhand, null, f.fep || f.ep) : f.fa ? arm(null, f.fa) : na;
+  const nl = leg(f.foot, f.l, f.kp);
+  const fl = f.ffoot ? leg(f.ffoot, null, f.fkp || f.kp) : f.fl ? leg(null, f.fl) : nl;
+  const pack = (J, def) => ({ T: J[2], pref: unit([J[1][0] - (J[0][0] + J[2][0]) / 2, J[1][1] - (J[0][1] + J[2][1]) / 2], def) });
+  return { hip, t, hd: f.hd || 0, na: pack(na, DEF_EP), fa: pack(fa, DEF_EP), nl: pack(nl, DEF_KP), fl: pack(fl, DEF_KP) };
 }
 
 const live = new Set();
 function figure(id, fixedK) {
-  const ex = EXERCISES[id], an = ex.anim, frames = normFrames(an.frames);
+  const an = EXERCISES[id].anim, frames = an.frames.map(prep);
   const svg = document.createElementNS(NS, "svg");
   svg.setAttribute("viewBox", "0 -24 100 124"); svg.setAttribute("class", "anim");
   const mk = (tag, cls) => { const e = document.createElementNS(NS, tag); if (cls) e.setAttribute("class", cls); svg.appendChild(e); return e; };
   const ground = mk("line", "ground"); ground.setAttribute("x1", 4); ground.setAttribute("x2", 96); ground.setAttribute("y1", 88); ground.setAttribute("y2", 88);
-  const propBox = mk("rect", "prop"), seatLegs = [mk("line", "prop"), mk("line", "prop")], wall = mk("line", "prop wall");
+  const propBox = mk("rect", "prop"), wall = mk("line", "prop wall");
   const farArm = mk("polyline", "armF"), farHand = mk("circle", "handF"), farLeg = mk("polyline", "legF"), farFoot = mk("line", "footF"),
         torso = mk("line", "tor"), hip = mk("circle", "pelvis"),
         nearLeg = mk("polyline", "legN"), nearFoot = mk("line", "footN"), neck = mk("line", "neck"),
@@ -70,48 +110,38 @@ function figure(id, fixedK) {
   head.setAttribute("r", 6.5); bun.setAttribute("r", 4.2); hip.setAttribute("r", 6.5);
   [farHand, nearHand].forEach((h) => h.setAttribute("r", 2.8));
   const fs = an.mirror ? -1 : 1;
-  const setFoot = (line, ankle, l2, ox, oy) => {
-    const r = l2 * RAD, fx = fs * Math.cos(r) * 6.5, fy = -fs * Math.sin(r) * 6.5;
-    line.setAttribute("x1", ankle[0] + ox); line.setAttribute("y1", ankle[1] + oy);
-    line.setAttribute("x2", ankle[0] + ox + fx); line.setAttribute("y2", ankle[1] + oy + fy);
+  const pts = (poly, J) => poly.setAttribute("points", J.map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" "));
+  const setC = (c, p) => { c.setAttribute("cx", p[0]); c.setAttribute("cy", p[1]); };
+  const setFoot = (line, J) => {
+    const E = J[2], u = unit([E[0] - J[1][0], E[1] - J[1][1]], [0, 1]);
+    const v = E[1] >= 85 ? [fs * 6.5, 0] : [u[1] * fs * 6.5, -u[0] * fs * 6.5];
+    line.setAttribute("x1", E[0]); line.setAttribute("y1", E[1]); line.setAttribute("x2", E[0] + v[0]); line.setAttribute("y2", E[1] + v[1]);
   };
-  const setC = (c, p, ox, oy) => { c.setAttribute("cx", p[0] + ox); c.setAttribute("cy", p[1] + oy); };
-  const hide = (e, v) => (e.style.display = v ? "none" : "");
-  const pts = (poly, a, ox, oy) => poly.setAttribute("points", a.map((p) => `${(p[0] + ox).toFixed(1)},${(p[1] + oy).toFixed(1)}`).join(" "));
+  const pr = an.prop;
+  if (!pr || pr.type !== "box") propBox.style.display = "none";
+  if (!pr || pr.type !== "wall") wall.style.display = "none";
+  if (pr?.type === "box") { propBox.setAttribute("x", pr.x - pr.w / 2); propBox.setAttribute("y", 88 - pr.h); propBox.setAttribute("width", pr.w); propBox.setAttribute("height", pr.h); }
+  if (pr?.type === "wall") { wall.setAttribute("x1", pr.x); wall.setAttribute("x2", pr.x); wall.setAttribute("y1", 88); wall.setAttribute("y2", 88 - pr.h); }
   const start = performance.now();
   const obj = { svg, tick(now) {
-    const n = frames.length, k = fixedK ?? Math.max(0, now - start) / 1000 / an.speed;
-    const i = Math.floor(k) % n, f = ease(k - Math.floor(k));
-    const A = frames[i], B = frames[(i + 1) % n], p = {};
-    KEYS.forEach((key) => (p[key] = A[key] + (B[key] - A[key]) * f));
-    const J = joints(p);
-    const ax = { foot: J.nl[2][0], ffoot: J.fl[2][0], hand: J.na[2][0], hip: 0 }[an.anchor || "foot"];
-    const all = [J.sh, J.na[1], J.na[2], J.fa[1], J.fa[2], J.nl[1], J.nl[2], J.fl[1], J.fl[2], [J.hd[0], J.hd[1] + 6], [0, 0]];
-    const cm = { sh: J.sh, hip: [0, 0], foot: J.nl[2], ffoot: J.fl[2], hand: J.na[2], knee: J.nl[1], hd: [J.hd[0], J.hd[1] + 6] };
-    const pool = an.contact ? an.contact.map((n) => cm[n]) : all;
-    const ox = an.ax - ax, oy = 88 - p.lift - Math.max(...pool.map((q) => q[1]));
-    pts(farArm, J.fa, ox, oy); pts(farLeg, J.fl, ox, oy); pts(nearLeg, J.nl, ox, oy); pts(nearArm, J.na, ox, oy);
-    setC(farHand, J.fa[2], ox, oy); setC(nearHand, J.na[2], ox, oy); setC(hip, [0, 0], ox, oy);
-    setFoot(farFoot, J.fl[2], p.fl2, ox, oy); setFoot(nearFoot, J.nl[2], p.l2, ox, oy);
-    torso.setAttribute("x1", ox); torso.setAttribute("y1", oy);
-    torso.setAttribute("x2", J.sh[0] + ox); torso.setAttribute("y2", J.sh[1] + oy);
-    neck.setAttribute("x1", J.sh[0] + ox); neck.setAttribute("y1", J.sh[1] + oy);
-    neck.setAttribute("x2", J.hd[0] + ox); neck.setAttribute("y2", J.hd[1] + oy);
-    setC(head, J.hd, ox, oy);
-    const tr = (p.t + p.hd) * RAD, bx = -fs * 5.5, by = -3.5;
-    setC(bun, [J.hd[0] + bx * Math.cos(tr) - by * Math.sin(tr), J.hd[1] + bx * Math.sin(tr) + by * Math.cos(tr)], ox, oy);
-    // adereços (cadeira, livro, parede)
-    const pr = an.prop;
-    hide(propBox, !pr || pr.type === "wall"); seatLegs.forEach((l) => hide(l, !pr || pr.type !== "chair")); hide(wall, !pr || pr.type !== "wall");
-    if (pr) {
-      const refX = ({ foot: J.nl[2][0], ffoot: J.fl[2][0], hand: J.na[2][0], hip: 0 }[pr.at]) + ox + (pr.dx || 0);
-      if (pr.type === "box") { propBox.setAttribute("x", refX - pr.w / 2); propBox.setAttribute("y", 88 - pr.h); propBox.setAttribute("width", pr.w); propBox.setAttribute("height", pr.h); }
-      if (pr.type === "chair") {
-        propBox.setAttribute("x", refX); propBox.setAttribute("y", 88 - pr.h); propBox.setAttribute("width", pr.w); propBox.setAttribute("height", 3);
-        [[refX + 2], [refX + pr.w - 2]].forEach(([x], j) => { seatLegs[j].setAttribute("x1", x); seatLegs[j].setAttribute("x2", x); seatLegs[j].setAttribute("y1", 88 - pr.h + 3); seatLegs[j].setAttribute("y2", 88); });
-      }
-      if (pr.type === "wall") { wall.setAttribute("x1", refX); wall.setAttribute("x2", refX); wall.setAttribute("y1", 88); wall.setAttribute("y2", 88 - pr.h); }
-    }
+    try {
+      const n = frames.length, k = fixedK ?? Math.max(0, now - start) / 1000 / an.speed;
+      const i = Math.floor(k) % n, f = ease(k - Math.floor(k));
+      const A = frames[i], B = frames[(i + 1) % n];
+      const L = (a, b) => a + (b - a) * f, L2 = (a, b) => [L(a[0], b[0]), L(a[1], b[1])];
+      const H = L2(A.hip, B.hip), t = L(A.t, B.t), hd = L(A.hd, B.hd);
+      const S = [H[0] + Math.sin(t * RAD) * LEN.torso, H[1] - Math.cos(t * RAD) * LEN.torso];
+      const HD = [S[0] + Math.sin((t + hd) * RAD) * LEN.head, S[1] - Math.cos((t + hd) * RAD) * LEN.head];
+      const lim = (key, root, a, b) => ik(root, L2(A[key].T, B[key].T), a, b, L2(A[key].pref, B[key].pref));
+      const na = lim("na", S, LEN.ua, LEN.fa), fa = lim("fa", S, LEN.ua, LEN.fa), nl = lim("nl", H, LEN.th, LEN.sh), fl = lim("fl", H, LEN.th, LEN.sh);
+      pts(farArm, fa); pts(farLeg, fl); pts(nearLeg, nl); pts(nearArm, na);
+      setC(farHand, fa[2]); setC(nearHand, na[2]); setC(hip, H); setC(head, HD);
+      setFoot(farFoot, fl); setFoot(nearFoot, nl);
+      torso.setAttribute("x1", H[0]); torso.setAttribute("y1", H[1]); torso.setAttribute("x2", S[0]); torso.setAttribute("y2", S[1]);
+      neck.setAttribute("x1", S[0]); neck.setAttribute("y1", S[1]); neck.setAttribute("x2", HD[0]); neck.setAttribute("y2", HD[1]);
+      const tr = (t + hd) * RAD, bx = -fs * 5.5, by = -3.5;
+      setC(bun, [HD[0] + bx * Math.cos(tr) - by * Math.sin(tr), HD[1] + bx * Math.sin(tr) + by * Math.cos(tr)]);
+    } catch (e) { /* uma animação com erro não derruba o app */ }
   } };
   live.add(obj); obj.tick(performance.now());
   return obj;
@@ -139,10 +169,12 @@ function home() {
   const hist = store.get();
   const week = hist.filter((h) => Date.now() - h.t < 7 * 864e5);
   const mins = Math.round(week.reduce((a, h) => a + h.sec, 0) / 60);
-  $app.innerHTML = `<div class="brand"><div class="logo">${ic("flame")}</div><div><h1>circuito fit</h1><p class="sub">treinos em circuito com o peso do corpo</p></div></div>
+  $app.innerHTML = `<div class="top"><div class="brand"><div class="logo">${ic("repeat")}</div><div><h1>gira</h1><p class="sub">treinos em circuito, só com o peso do corpo</p></div></div>
+  <button class="iconbtn" id="themes" aria-label="temas">${ic("palette")}</button></div>
   <div class="stats"><div class="stat glass"><b>${week.length}</b><span>treinos na semana</span></div>
   <div class="stat glass"><b>${mins}</b><span>minutos</span></div><div class="stat glass"><b>${hist.length}</b><span>total</span></div></div>
   <div class="chips" id="chips"></div><h2>treinos</h2><div id="list"></div>`;
+  document.getElementById("themes").onclick = themeSheet;
   const chips = document.getElementById("chips");
   CATEGORIES.forEach((c) => {
     const b = document.createElement("button");
@@ -209,8 +241,9 @@ function play(w) {
   const el = document.createElement("div"); el.id = "player"; document.body.appendChild(el); document.body.style.overflow = "hidden";
   const total = steps.reduce((a, s) => a + s.dur, 0);
   const CIRC = 2 * Math.PI * 54;
+  const close = () => { document.body.style.overflow = ""; clearInterval(iv); wake?.release?.(); speechSynthesis?.cancel(); el.remove(); };
 
-  const quit = () => { document.body.style.overflow = ""; clearInterval(iv); wake?.release?.(); speechSynthesis?.cancel(); el.remove(); detail(w); };
+  const quit = () => { close(); detail(w); };
   const finish = () => {
     clearInterval(iv); wake?.release?.(); const sec = Math.round(elapsed); store.add({ id: w.id, t: Date.now(), sec });
     beep(1200, .4); say("treino concluído! parabéns!");
@@ -219,8 +252,8 @@ function play(w) {
       <div class="big">${fmt(sec)}</div><p>de treino</p>
       ${w.post ? `<button class="btn alt" id="post">${ic("moon")} alongar agora</button>` : ""}
       <button class="btn" id="home">voltar ao início</button></div>`;
-    el.querySelector("#home").onclick = () => { document.body.style.overflow = ""; el.remove(); home(); };
-    if (w.post) el.querySelector("#post").onclick = () => { document.body.style.overflow = ""; el.remove(); play(WORKOUTS.find((x) => x.id === w.post)); };
+    el.querySelector("#home").onclick = () => { close(); home(); };
+    if (w.post) el.querySelector("#post").onclick = () => { close(); play(WORKOUTS.find((x) => x.id === w.post)); };
   };
   function show() {
     const s = steps[idx], big = s.type === "work" || s.type === "challenge";

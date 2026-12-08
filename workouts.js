@@ -10,53 +10,54 @@ const CATEGORIES = [
   { id: "pos", name: "pós-treino", icon: "moon" },
 ];
 
+// Nomes só descrevem o foco; tempo, nº de exercícios e nível aparecem na linha de informações.
 // work = segundos por exercício | rest = pausa | rounds = voltas | roundRest = pausa entre voltas
-// post = id do alongamento sugerido ao final | equip = o que usar em casa
+// post = alongamento sugerido ao final | equip = o que usar em casa
 const WORKOUTS = [
   // corpo todo
-  { id: "c1", cat: "corpo", title: "full body 15 min", level: "intermediário", work: 40, rest: 10, rounds: 3, roundRest: 30, hue: 348, post: "p1",
+  { id: "c1", cat: "corpo", title: "full body", level: "intermediário", work: 40, rest: 10, rounds: 3, roundRest: 30, hue: 348, post: "p1",
     ex: ["squat","pushup","climbers","lunge","kneetuck","burpee"] },
-  { id: "c2", cat: "corpo", title: "full body · iniciante", level: "iniciante", work: 30, rest: 15, rounds: 2, roundRest: 30, hue: 179, post: "p1",
+  { id: "c2", cat: "corpo", title: "full body básico", level: "iniciante", work: 35, rest: 15, rounds: 3, roundRest: 30, hue: 179, post: "p1",
     ex: ["squat","kneepush","bridge","birddog","buttkick","superman"] },
   // superiores
-  { id: "s1", cat: "superiores", title: "braços e costas · 15 min", level: "intermediário", work: 40, rest: 10, rounds: 3, roundRest: 30, hue: 316, post: "p3", equip: "cadeira",
-    ex: ["pushup","dips","superman","birddog","kneepush","climbers"] },
-  { id: "s2", cat: "superiores", title: "ombros e core", level: "intermediário", work: 40, rest: 10, rounds: 3, roundRest: 30, hue: 200, post: "p3",
-    ex: ["climbers","pushup","birddog","deadbug","superman"] },
-  { id: "s3", cat: "superiores", title: "tríceps e peito", level: "iniciante", work: 30, rest: 15, rounds: 3, roundRest: 30, hue: 285, post: "p3", equip: "cadeira",
-    ex: ["dips","kneepush","pushup","birddog"] },
+  { id: "s1", cat: "superiores", title: "braços e costas", level: "intermediário", work: 40, rest: 10, rounds: 3, roundRest: 30, hue: 316, post: "p3",
+    ex: ["pushup","closepush","superman","birddog","kneepush","climbers"] },
+  { id: "s2", cat: "superiores", title: "ombros e core", level: "intermediário", work: 40, rest: 10, rounds: 4, roundRest: 30, hue: 200, post: "p3",
+    ex: ["climbers","pushup","birddog","toereach","superman"] },
+  { id: "s3", cat: "superiores", title: "tríceps e peito", level: "iniciante", work: 35, rest: 15, rounds: 3, roundRest: 30, hue: 285, post: "p3",
+    ex: ["closepush","kneepush","pushup","climbers","birddog","superman"] },
   // inferiores
-  { id: "i1", cat: "inferiores", title: "glúteos e pernas · 15 min", level: "intermediário", work: 40, rest: 10, rounds: 3, roundRest: 30, hue: 348, post: "p2",
+  { id: "i1", cat: "inferiores", title: "glúteos e pernas", level: "intermediário", work: 40, rest: 10, rounds: 3, roundRest: 30, hue: 348, post: "p2",
     ex: ["squat","bridge","donkey","lunge","singlebridge","jumpsquat"] },
-  { id: "i2", cat: "inferiores", title: "glúteos · iniciante", level: "iniciante", work: 40, rest: 15, rounds: 3, roundRest: 30, hue: 330, post: "p2",
-    ex: ["bridge","donkey","squat","lunge","singlebridge"] },
-  { id: "i3", cat: "inferiores", title: "só agachamentos", level: "intermediário", work: 40, rest: 10, rounds: 3, roundRest: 30, hue: 10, post: "p2", equip: "livro, cadeira e parede",
+  { id: "i2", cat: "inferiores", title: "glúteos", level: "iniciante", work: 35, rest: 15, rounds: 3, roundRest: 30, hue: 330, post: "p2",
+    ex: ["bridge","donkey","squat","lunge","singlebridge","superman"] },
+  { id: "i3", cat: "inferiores", title: "agachamentos", level: "intermediário", work: 40, rest: 10, rounds: 4, roundRest: 30, hue: 10, post: "p2", equip: "livro, cadeira e parede",
     ex: ["squat","squatbook","jumpsquat","wallsit","bulgarian"] },
   // cardio
-  { id: "k1", cat: "cardio", title: "cardio 15 min", level: "avançado", work: 45, rest: 10, rounds: 3, roundRest: 30, hue: 10, post: "p1",
+  { id: "k1", cat: "cardio", title: "cardio intenso", level: "avançado", work: 45, rest: 10, rounds: 3, roundRest: 30, hue: 10, post: "p1",
     ex: ["highknees","buttkick","jumpsquat","climbers","kneetuck","burpee"] },
-  { id: "k2", cat: "cardio", title: "cardio · iniciante", level: "iniciante", work: 30, rest: 15, rounds: 3, roundRest: 30, hue: 160, post: "p1",
+  { id: "k2", cat: "cardio", title: "cardio leve", level: "iniciante", work: 30, rest: 15, rounds: 3, roundRest: 30, hue: 160, post: "p1",
     ex: ["highknees","buttkick","squat","climbers"] },
   // abdominais
-  { id: "a1", cat: "abs", title: "barriga e cintura · iniciante", level: "iniciante", work: 30, rest: 10, rounds: 3, roundRest: 20, hue: 190, post: "p1",
-    ex: ["crunch","legraise","flutter","deadbug","birddog"] },
-  { id: "a2", cat: "abs", title: "core 10 min", level: "intermediário", work: 40, rest: 10, rounds: 2, roundRest: 20, hue: 175, post: "p1",
-    ex: ["crunch","flutter","deadbug","legraise","superman","climbers"] },
+  { id: "a1", cat: "abs", title: "barriga e cintura", level: "iniciante", work: 30, rest: 10, rounds: 3, roundRest: 20, hue: 190, post: "p1",
+    ex: ["crunch","legraise","flutter","toereach","birddog"] },
+  { id: "a2", cat: "abs", title: "core", level: "intermediário", work: 40, rest: 10, rounds: 2, roundRest: 20, hue: 175, post: "p1",
+    ex: ["crunch","flutter","toereach","legraise","superman","climbers"] },
   // glúteo + abs
   { id: "g1", cat: "gluabs", title: "glúteo + abs", level: "intermediário", work: 40, rest: 10, rounds: 3, roundRest: 30, hue: 316, post: "p2",
-    ex: ["bridge","donkey","crunch","legraise","singlebridge","deadbug"] },
+    ex: ["bridge","donkey","crunch","legraise","singlebridge","toereach"] },
   // improvisado (sem pesos nem elásticos)
-  { id: "m1", cat: "improviso", title: "treino com cadeira e livro", level: "intermediário", work: 40, rest: 10, rounds: 3, roundRest: 30, hue: 28, post: "p2", equip: "cadeira, livros e parede",
-    ex: ["squatbook","bulgarian","dips","wallsit","pushup"] },
-  { id: "m2", cat: "improviso", title: "pernas só com cadeira", level: "iniciante", work: 35, rest: 15, rounds: 3, roundRest: 30, hue: 40, post: "p2", equip: "cadeira",
-    ex: ["bulgarian","lunge","singlebridge","wallsit"] },
+  { id: "m1", cat: "improviso", title: "cadeira e livro", level: "intermediário", work: 40, rest: 10, rounds: 4, roundRest: 30, hue: 28, post: "p2", equip: "cadeira, livros e parede",
+    ex: ["squatbook","bulgarian","wallsit","lunge","pushup"] },
+  { id: "m2", cat: "improviso", title: "pernas na cadeira", level: "iniciante", work: 35, rest: 15, rounds: 3, roundRest: 30, hue: 40, post: "p2", equip: "cadeira, livro e parede",
+    ex: ["bulgarian","lunge","singlebridge","wallsit","squatbook","bridge"] },
   // pós-treino (alongamentos)
-  { id: "p1", cat: "pos", title: "alongamento · corpo todo", level: "relaxante", work: 35, rest: 5, rounds: 1, roundRest: 0, hue: 179, pos: true,
-    ex: ["reach","triceps","quad","hipflexor","hamstring","kneechest","cobra","childs"] },
-  { id: "p2", cat: "pos", title: "alongamento · pernas e glúteos", level: "relaxante", work: 40, rest: 5, rounds: 1, roundRest: 0, hue: 165, pos: true, equip: "parede",
+  { id: "p1", cat: "pos", title: "alongamento geral", level: "relaxante", work: 35, rest: 5, rounds: 1, roundRest: 0, hue: 179, pos: true,
+    ex: ["reach","chest","quad","hipflexor","hamstring","kneechest","cobra","childs"] },
+  { id: "p2", cat: "pos", title: "alongamento de pernas", level: "relaxante", work: 40, rest: 5, rounds: 1, roundRest: 0, hue: 165, pos: true, equip: "parede",
     ex: ["calf","quad","hipflexor","hamstring","kneechest","childs"] },
-  { id: "p3", cat: "pos", title: "alongamento · superiores e costas", level: "relaxante", work: 35, rest: 5, rounds: 1, roundRest: 0, hue: 195, pos: true,
-    ex: ["reach","triceps","cobra","childs"] },
+  { id: "p3", cat: "pos", title: "alongamento de superiores", level: "relaxante", work: 35, rest: 5, rounds: 1, roundRest: 0, hue: 195, pos: true,
+    ex: ["reach","chest","cobra","childs"] },
 ];
 
 // desafio final de cada treino: prancha
