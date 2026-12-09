@@ -11,8 +11,8 @@
   --c6d:color-mix(in srgb,var(--c6) 68%,#000);
   --c5d:color-mix(in srgb,var(--c5) 55%,#000);
   --sh:color-mix(in srgb,var(--c2) 38%,transparent);
-  --f-head:"Fredoka","Nunito","Trebuchet MS",sans-serif;
-  --f-body:"Nunito","Trebuchet MS","Segoe UI",system-ui,sans-serif;
+  --f-head:"Exo 2","Trebuchet MS","Segoe UI",sans-serif;
+  --f-body:"Open Sans","Segoe UI","Trebuchet MS",system-ui,sans-serif;
 }
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
 body{color:var(--c5);font-family:var(--f-body);font-weight:600;min-height:100vh;text-transform:lowercase;
@@ -24,7 +24,7 @@ body::before,body::after{content:"";position:fixed;border-radius:50%;pointer-eve
 body::before{width:220px;height:220px;right:-70px;top:90px}
 body::after{width:150px;height:150px;left:-50px;bottom:120px}
 #app{position:relative;z-index:1;max-width:560px;margin:0 auto;min-height:100vh;padding:20px 16px 50px}
-svg.ic{width:1.2em;height:1.2em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.2em}
+svg.ic{width:1.2em;height:1.2em;fill:none;stroke:none;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.22em;filter:drop-shadow(0 1px 1px #0003)}
 h1,h2,h3{font-family:var(--f-head);font-weight:600}
 h1{font-size:32px;color:#fff;text-shadow:0 2px 0 var(--c2),0 4px 10px var(--sh);letter-spacing:.5px}
 h2{font-size:20px;margin:18px 0 10px;color:var(--c5);text-shadow:0 1px 0 #fffc}
@@ -152,6 +152,8 @@ svg.anim .wall{stroke-width:3}
 .timer svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg);overflow:visible}
 .timer circle{fill:none;stroke-width:6.5}.rbg{stroke:#fff3}.rfg{stroke:#fff;stroke-linecap:round;filter:drop-shadow(0 0 6px #fff8)}
 .big{font:600 64px var(--f-head);line-height:1.1;font-variant-numeric:tabular-nums;text-shadow:0 4px 0 #0003,0 0 24px #fff6;position:relative}
+.pbody,.pright,.phead,.pside{display:contents}
+#player .ptop{order:1}#player .bar{order:2}#player .label,#player .badge{order:3}#player .pname{order:4}#player .stage{order:5}#player .timer{order:6}#player .pctl{order:7}
 .pctl{display:flex;gap:20px;margin-top:auto;padding:10px 0 18px;position:relative;align-items:center}
 .pctl .ibtn{width:62px;height:62px;font-size:24px}
 .pctl .main{width:84px;height:84px;font-size:34px;color:var(--c5);background:linear-gradient(180deg,#fff,var(--c3));border-color:#fff}
@@ -189,3 +191,51 @@ svg.anim .wall{stroke-width:3}
 .acc-box .sync-ok{display:inline-block;margin-top:2px;font-style:normal;font-size:11px;color:var(--c2);font-weight:800}
 .acc-sum{font-size:13px;text-align:center;opacity:.85;margin-bottom:4px}
 @keyframes fade{from{opacity:0}}@keyframes up{from{transform:translateY(40px);opacity:0}}
+
+/* ===== layout desktop (telas largas — estilo catálogo YouTube + player widescreen) ===== */
+@media (min-width:840px){
+  #app{max-width:1240px;padding:28px 36px 64px}
+  h1{font-size:38px}
+  h2{font-size:22px;margin:22px 0 14px}
+  .top{margin-bottom:6px}
+  .stats{width:100%;max-width:none;gap:16px;margin:18px 0 24px}
+  .stat{padding:16px 12px}.stat b{font-size:30px}.stat span{font-size:13px}
+  .chips{gap:10px;padding:6px 0 14px}
+  .chip{padding:9px 18px;font-size:15px;transition:transform .15s,box-shadow .15s}
+  .chip:hover{transform:translateY(-1px)}
+
+  /* grade de treinos estilo YouTube */
+  #list{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:20px}
+  .card{flex-direction:column;align-items:stretch;gap:12px;padding:14px;margin-bottom:0;height:100%;transition:transform .18s,box-shadow .18s}
+  .card:hover{transform:translateY(-4px);box-shadow:0 14px 32px var(--sh),inset 0 1px 0 #fff}
+  .card .thumb{width:100%;height:auto;aspect-ratio:16/10;border-radius:16px;padding:6px}
+  .card h3{font-size:20px}
+  .card p{font-size:13px;gap:10px}
+  .card .go{position:absolute;right:22px;top:22px;margin-left:0;width:36px;height:36px;opacity:.92;transition:transform .18s}
+  .card:hover .go{transform:scale(1.08)}
+
+  /* tela de detalhes do treino mais larga */
+  .hero{padding:28px 32px;margin-bottom:18px}
+  .hero h1{font-size:36px}
+  .hero p{font-size:15px;gap:18px}
+  .grid{grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:18px}
+  .challenge{max-width:640px;margin:22px auto 0}
+  #app > .btn{max-width:420px;margin:22px auto;font-size:21px;padding:16px 28px}
+
+  /* player widescreen no desktop */
+  #player{padding:24px 36px}
+  .ptop,.bar{max-width:960px}
+  .pbody{display:flex;align-items:center;justify-content:center;gap:56px;width:100%;max-width:960px;margin:auto 0;flex:1}
+  .pbody > .stage{order:0;width:min(42vw,60vh,430px);margin:0;flex:none}
+  .pright{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;width:min(38vw,380px);text-align:center}
+  .phead{display:flex;flex-direction:column;align-items:center;order:0}
+  .phead .pname{text-align:center;font-size:32px;margin:6px 0 0}
+  .pside{display:flex;flex-direction:column;align-items:center;gap:20px;order:0}
+  .timer{width:176px;height:176px;margin-top:4px}
+  .big{font-size:70px}
+  .pctl{margin-top:0;padding:4px 0}
+
+  /* modais centralizados no desktop */
+  .sheet-bg{align-items:center;padding:24px}
+  .sheet{max-width:440px;border-radius:26px;padding:26px 24px 28px}
+}

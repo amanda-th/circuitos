@@ -115,32 +115,32 @@ function accountSheet() {
   document.body.appendChild(bg);
 }
 
-// ---------- ícones (SVG) ----------
+// ---------- ícones (SVG estilo glossy 2000s/2010s) ----------
 const ICONS = {
-  grid: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
-  user: '<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
-  dumbbell: '<path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/>',
-  zap: '<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>',
-  heart: '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>',
-  target: '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
-  star: '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>',
-  flame: '<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>',
-  play: '<polygon points="6 3 20 12 6 21 6 3"/>',
-  pause: '<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>',
-  next: '<polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/>',
-  prev: '<polygon points="19 20 9 12 19 4 19 20"/><line x1="5" y1="19" x2="5" y2="5"/>',
-  x: '<path d="M18 6 6 18M6 6l12 12"/>',
-  back: '<path d="M19 12H5M12 19l-7-7 7-7"/>',
-  chevron: '<path d="m9 18 6-6-6-6"/>',
-  clock: '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
-  repeat: '<path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>',
-  list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
-  trophy: '<path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6M18 9h1.5a2.5 2.5 0 0 0 0-5H18M4 22h16M10 14.66V17c0 .55-.47.98-1.97 1.21C7.85 18.75 7 20.24 7 22M14 14.66V17c0 .55.47.98 1.97 1.21C16.15 18.75 17 20.24 17 22M18 2H6v7a6 6 0 0 0 12 0V2Z"/>',
-  home: '<path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/>',
-  moon: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
-  rotate: '<path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/>',
-  chair: '<path d="M6 3v10M6 13h12M18 13v8M6 13v8M6 8h6"/>',
-  palette: '<circle cx="13.5" cy="6.5" r=".6"/><circle cx="17.5" cy="10.5" r=".6"/><circle cx="8.5" cy="7.5" r=".6"/><circle cx="6.5" cy="12.5" r=".6"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/>',
+  grid: '<rect x="2.5" y="2.5" width="8.5" height="8.5" rx="2.5" fill="currentColor"/><rect x="13" y="2.5" width="8.5" height="8.5" rx="2.5" fill="currentColor"/><rect x="2.5" y="13" width="8.5" height="8.5" rx="2.5" fill="currentColor"/><rect x="13" y="13" width="8.5" height="8.5" rx="2.5" fill="currentColor"/><path d="M4 4.5h5.5M14.5 4.5H20M4 15h5.5M14.5 15H20" stroke="#fff9" stroke-width="1.4"/>',
+  user: '<circle cx="12" cy="7.5" r="4.5" fill="currentColor"/><path d="M3.5 21c.6-4.5 4-7 8.5-7s7.9 2.5 8.5 7z" fill="currentColor"/><path d="M9.8 5.8a2.5 2.5 0 0 1 3.6 0" stroke="#fff9" stroke-width="1.4"/>',
+  dumbbell: '<rect x="2" y="8" width="3.5" height="8" rx="1.5" fill="currentColor"/><rect x="5.5" y="5.5" width="3.5" height="13" rx="1.6" fill="currentColor"/><rect x="15" y="5.5" width="3.5" height="13" rx="1.6" fill="currentColor"/><rect x="18.5" y="8" width="3.5" height="8" rx="1.5" fill="currentColor"/><rect x="8.5" y="10.2" width="7" height="3.6" fill="currentColor"/><path d="M6.8 7.5v4M16.3 7.5v4" stroke="#fff9" stroke-width="1.3"/>',
+  zap: '<polygon points="13.5 1.5 3.5 13.5 11.5 13.5 10 22.5 20.5 10.5 12.5 10.5" fill="currentColor"/><path d="M12.2 4.5 7 11.5" stroke="#fff9" stroke-width="1.4"/>',
+  heart: '<path d="M12 21.3 4.2 13.8a5.4 5.4 0 0 1 7.6-7.6L12 6.5l.2-.3a5.4 5.4 0 0 1 7.6 7.6z" fill="currentColor"/><path d="M7.2 7.5a2.4 2.4 0 0 1 2.8-.6" stroke="#fffb" stroke-width="1.6"/>',
+  target: '<path fill="currentColor" fill-rule="evenodd" d="M12 2a10 10 0 1 0 0 20 10 10 0 1 0 0-20zm0 3.6a6.4 6.4 0 1 1 0 12.8 6.4 6.4 0 1 1 0-12.8z"/><circle cx="12" cy="12" r="3.4" fill="currentColor"/>',
+  star: '<polygon points="12 2 15.2 8.3 22 9.3 17 14.2 18.2 21 12 17.7 5.8 21 7 14.2 2 9.3 8.8 8.3" fill="currentColor"/><path d="M10.5 6.5 12 4l1.2 2.5" stroke="#fff9" stroke-width="1.4"/>',
+  flame: '<path fill="currentColor" fill-rule="evenodd" d="M12.2 2c.6 3.3 3.4 4.8 5.2 7.4 1.3 1.9 1.8 4 1.2 6.1A7 7 0 1 1 5.6 11c.5-1.5 1.5-2.8 2.8-3.8-.2 1.7.4 3 1.4 3.7C9.6 7.8 10.4 4.5 12.2 2zm-.2 17.2c1.4 0 2.2-1.4 1.8-3.1-.5-1.3-1.7-2.2-2.4-3.5-1.4 1.2-2.4 2.3-2.4 3.7 0 1.7 1.2 2.9 3 2.9z"/>',
+  play: '<path d="M6.5 3.8c0-1 1.1-1.6 2-1.1l12 7.2c.8.5.8 1.7 0 2.2l-12 7.2c-.9.5-2-.1-2-1.1z" fill="currentColor"/><path d="M8.5 6.2 15 10" stroke="#fff9" stroke-width="1.5"/>',
+  pause: '<rect x="5" y="3.5" width="5.5" height="17" rx="2" fill="currentColor"/><rect x="13.5" y="3.5" width="5.5" height="17" rx="2" fill="currentColor"/><path d="M6.8 6v4.5M15.3 6v4.5" stroke="#fff9" stroke-width="1.4"/>',
+  next: '<path d="M4 5.2c0-1 1.1-1.6 1.9-1l9.2 6.8c.7.5.7 1.5 0 2L5.9 19.8c-.8.6-1.9 0-1.9-1z" fill="currentColor"/><rect x="16.5" y="4" width="3.8" height="16" rx="1.6" fill="currentColor"/><path d="M6 7.5 10.5 10.5" stroke="#fff8" stroke-width="1.3"/>',
+  prev: '<path d="M20 5.2c0-1-1.1-1.6-1.9-1L8.9 11c-.7.5-.7 1.5 0 2l9.2 6.8c.8.6 1.9 0 1.9-1z" fill="currentColor"/><rect x="3.7" y="4" width="3.8" height="16" rx="1.6" fill="currentColor"/><path d="M18 7.5 13.5 10.5" stroke="#fff8" stroke-width="1.3"/>',
+  x: '<path d="M6 6 18 18M18 6 6 18" stroke="currentColor" stroke-width="3.4"/>',
+  back: '<path d="M19.5 12H6.5M12.5 5.5 5.5 12l7 6.5" stroke="currentColor" stroke-width="3"/>',
+  chevron: '<path d="M9 5.5 16 12l-7 6.5" stroke="currentColor" stroke-width="3.2"/>',
+  clock: '<path fill="currentColor" fill-rule="evenodd" d="M12 2.2a9.8 9.8 0 1 0 0 19.6 9.8 9.8 0 1 0 0-19.6zm0 2.8a7 7 0 1 1 0 14 7 7 0 1 1 0-14z"/><path d="M12 7.2V12l3.5 2.2" stroke="currentColor" stroke-width="2.4"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/>',
+  repeat: '<path d="M17.5 2.5 22 6.5l-4.5 4v-2.4H7.5A3.2 3.2 0 0 0 4.3 11v.8H1.8V11a5.7 5.7 0 0 1 5.7-5.7h10z" fill="currentColor"/><path d="M6.5 21.5 2 17.5l4.5-4v2.4h10a3.2 3.2 0 0 0 3.2-2.9v-.8h2.5v.8a5.7 5.7 0 0 1-5.7 5.7h-10z" fill="currentColor"/>',
+  list: '<circle cx="4.2" cy="6" r="2" fill="currentColor"/><circle cx="4.2" cy="12" r="2" fill="currentColor"/><circle cx="4.2" cy="18" r="2" fill="currentColor"/><rect x="8.5" y="4.4" width="13" height="3.2" rx="1.6" fill="currentColor"/><rect x="8.5" y="10.4" width="13" height="3.2" rx="1.6" fill="currentColor"/><rect x="8.5" y="16.4" width="13" height="3.2" rx="1.6" fill="currentColor"/>',
+  trophy: '<path d="M6 3h12v6.5a6 6 0 0 1-12 0z" fill="currentColor"/><path d="M6 5H3.5a2.2 2.2 0 0 0 0 4.4H6M18 5h2.5a2.2 2.2 0 0 1 0 4.4H18" stroke="currentColor" stroke-width="2.2"/><rect x="10.2" y="14.5" width="3.6" height="4.2" fill="currentColor"/><rect x="6.5" y="18.5" width="11" height="3" rx="1.5" fill="currentColor"/><path d="M8.5 5.5v3.5" stroke="#fff9" stroke-width="1.5"/>',
+  home: '<path d="M2.5 11.2 12 3l9.5 8.2v1.2h-2.2V21h-5.3v-6.2h-4V21H4.7v-8.6H2.5z" fill="currentColor"/><path d="M8.5 8.2 12 5.3l3.5 2.9" stroke="#fff8" stroke-width="1.4"/>',
+  moon: '<path d="M13.2 2.5a9.5 9.5 0 1 0 8.3 13.8A7.6 7.6 0 0 1 13.2 2.5z" fill="currentColor"/><path d="M7.5 10.5a5 5 0 0 1 2.2-4.2" stroke="#fff8" stroke-width="1.4"/>',
+  rotate: '<path d="M20.5 12a8.5 8.5 0 1 1-2.5-6l2.5-2.5V10h-6.5l2.3-2.3A6 6 0 1 0 18 12z" fill="currentColor"/>',
+  chair: '<rect x="5" y="3" width="3.2" height="18" rx="1.4" fill="currentColor"/><rect x="5" y="11.5" width="14" height="3.2" rx="1.4" fill="currentColor"/><rect x="15.8" y="12.5" width="3.2" height="8.5" rx="1.4" fill="currentColor"/><rect x="5" y="6" width="9" height="3" rx="1.4" fill="currentColor"/>',
+  palette: '<path fill="currentColor" fill-rule="evenodd" d="M12 2.2C6.5 2.2 2.2 6.5 2.2 12s4.3 9.8 9.8 9.8c1.1 0 1.9-.8 1.9-1.8 0-.5-.2-.9-.5-1.2-.3-.3-.4-.7-.4-1.1 0-.9.8-1.7 1.7-1.7h2c3 0 5.3-2.3 5.3-5.2 0-4.9-4.5-8.6-10-8.6zM7.5 10a1.5 1.5 0 1 0 0 3 1.5 1.5 0 1 0 0-3zm2.3-4a1.5 1.5 0 1 0 0 3 1.5 1.5 0 1 0 0-3zm4.7 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 1 0 0-3zm2.7 3.7a1.5 1.5 0 1 0 0 3 1.5 1.5 0 1 0 0-3z"/>',
 };
 const ic = (n) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>`;
 
@@ -391,11 +391,19 @@ function play(w) {
     el.className = s.type; el.style.background = "";
     el.innerHTML = `<div class="ptop"><button class="ibtn" id="x">${ic("x")}</button><span>${fmt(elapsed)} / ${fmt(total)}</span><span style="width:44px"></span></div>
       <div class="bar"><i style="width:${(idx / steps.length) * 100}%"></i></div>
-      ${s.type === "challenge" ? `<div class="badge">${ic("flame")} desafio final</div>` : `<div class="label">${big ? s.info : s.title}</div>`}
-      <div class="pname">${big ? s.title : "próximo: " + s.next}</div>
-      <div id="stage"></div>
-      <div class="timer"><svg viewBox="-10 -10 140 140"><circle class="rbg" cx="60" cy="60" r="54"/><circle class="rfg" id="ring" cx="60" cy="60" r="54" stroke-dasharray="${CIRC}" stroke-dashoffset="0"/></svg><div class="big" id="t"></div></div>
-      <div class="pctl"><button class="ibtn" id="prev">${ic("prev")}</button><button class="ibtn main" id="pp">${ic(paused ? "play" : "pause")}</button><button class="ibtn" id="nxt">${ic("next")}</button></div>`;
+      <div class="pbody">
+        <div id="stage"></div>
+        <div class="pright">
+          <div class="phead">
+            ${s.type === "challenge" ? `<div class="badge">${ic("flame")} desafio final</div>` : `<div class="label">${big ? s.info : s.title}</div>`}
+            <div class="pname">${big ? s.title : "próximo: " + s.next}</div>
+          </div>
+          <div class="pside">
+            <div class="timer"><svg viewBox="-10 -10 140 140"><circle class="rbg" cx="60" cy="60" r="54"/><circle class="rfg" id="ring" cx="60" cy="60" r="54" stroke-dasharray="${CIRC}" stroke-dashoffset="0"/></svg><div class="big" id="t"></div></div>
+            <div class="pctl"><button class="ibtn" id="prev">${ic("prev")}</button><button class="ibtn main" id="pp">${ic(paused ? "play" : "pause")}</button><button class="ibtn" id="nxt">${ic("next")}</button></div>
+          </div>
+        </div>
+      </div>`;
     document.getElementById("stage").replaceWith(Object.assign(flipCard(s.id, "stage", false), { id: "stage" }));
     document.getElementById("x").onclick = quit;
     document.getElementById("prev").onclick = () => go(Math.max(0, idx - (left < s.dur - 2 ? 0 : 1)));
