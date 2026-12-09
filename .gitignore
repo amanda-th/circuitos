@@ -1,0 +1,16 @@
+# Credenciais e configurações locais do Firebase
+firebase-config.js
+.firebaserc
+.firebase/
+firebase-debug.log*
+firestore-debug.log*
+ui-debug.log*
+*service-account*.json
+*firebase-adminsdk*.json
+
+# Variáveis de ambiente e arquivos locais
+.env
+.env.*
+!.env.example
+.DS_Store
+Thumbs.db

@@ -1,6 +1,6 @@
 ﻿/* ===== gira — estilo frutiger aero / orkut anos 2010, com temas (variáveis) ===== */
 :root,[data-theme="lagoa"]{--c1:#17bebb;--c2:#0e7c7b;--c3:#d4f4dd;--c4:#d62246;--c5:#4b1d3f;--c6:#17bebb;--bg2:#f2fff5}
-[data-theme="gelo"]{--c1:#00f2f2;--c2:#096b72;--c3:#ffeaee;--c4:#0075f2;--c5:#064a50;--c6:#096b72;--bg2:#fff7f9}
+[data-theme="lime"]{--c1:#427aa1;--c2:#05668d;--c3:#cee0f3;--c4:#679436;--c5:#05668d;--c6:#a5be00;--bg2:#f0f7ff}
 [data-theme="pessego"]{--c1:#ea9e8d;--c2:#b45a4c;--c3:#daefb3;--c4:#d64550;--c5:#1c2826;--c6:#1c2826;--bg2:#eef4d4}
 [data-theme="chiclete"]{--c1:#2274a5;--c2:#154c6d;--c3:#fff0a8;--c4:#d90368;--c5:#10303f;--c6:#00cc66;--bg2:#fff9dc}
 :root{
@@ -29,6 +29,7 @@ h1,h2,h3{font-family:var(--f-head);font-weight:600}
 h1{font-size:32px;color:#fff;text-shadow:0 2px 0 var(--c2),0 4px 10px var(--sh);letter-spacing:.5px}
 h2{font-size:20px;margin:18px 0 10px;color:var(--c5);text-shadow:0 1px 0 #fffc}
 .top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.top-acts{display:flex;align-items:center;gap:8px}
 .brand{display:flex;align-items:center;gap:10px}
 .logo{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:24px;
   background:radial-gradient(circle at 35% 25%,var(--c4l),var(--c4) 55%,var(--c4d));box-shadow:0 4px 10px var(--sh),inset 0 2px 3px #fffa}
@@ -36,8 +37,8 @@ h2{font-size:20px;margin:18px 0 10px;color:var(--c5);text-shadow:0 1px 0 #fffc}
 .glass{background:linear-gradient(180deg,#ffffffcc,#ffffff77);border:1px solid #fff;border-radius:22px;
   box-shadow:0 8px 24px var(--sh),inset 0 1px 0 #fff;backdrop-filter:blur(8px);position:relative;overflow:hidden}
 .glass::before{content:"";position:absolute;left:0;right:0;top:0;height:46%;background:linear-gradient(180deg,#fffa,#fff0);pointer-events:none}
-.stats{display:flex;gap:10px;margin:16px 0}
-.stat{flex:1;padding:12px 6px;text-align:center}.stat b{display:block;font:600 26px var(--f-head);color:var(--c2)}.stat span{font-size:12px;position:relative}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:16px 0}
+.stat{padding:11px 4px;text-align:center}.stat b{display:block;font:600 22px var(--f-head);color:var(--c2)}.stat span{font-size:11px;position:relative}
 .chips{display:flex;flex-wrap:wrap;gap:8px;padding:4px 0 10px}
 .chip{display:flex;align-items:center;gap:6px;border:1px solid #fff;color:var(--c5);padding:8px 14px;border-radius:20px;font:500 14px var(--f-head);cursor:pointer;
   background:linear-gradient(180deg,#fff,var(--c3));box-shadow:0 3px 8px var(--sh),inset 0 -2px 4px color-mix(in srgb,var(--c1) 25%,transparent)}
@@ -51,8 +52,11 @@ h2{font-size:20px;margin:18px 0 10px;color:var(--c5);text-shadow:0 1px 0 #fffc}
   background:radial-gradient(circle at 35% 25%,var(--c1l),var(--c1) 50%,var(--c2));box-shadow:0 3px 8px var(--sh),inset 0 1px 2px #fff}
 .back{display:inline-flex;align-items:center;gap:6px;border:1px solid #fff;border-radius:20px;padding:8px 14px;margin-bottom:12px;cursor:pointer;
   font:500 14px var(--f-head);color:var(--c5);background:linear-gradient(180deg,#fff,var(--c3));box-shadow:0 3px 8px var(--sh)}
-.iconbtn{width:44px;height:44px;border-radius:50%;border:1px solid #fff;color:var(--c5);font-size:20px;cursor:pointer;display:grid;place-items:center;flex:none;
+.iconbtn{width:44px;height:44px;padding:0;border-radius:50%;border:1px solid #fff;color:var(--c5);font-size:20px;cursor:pointer;display:grid;place-items:center;flex:none;position:relative;
   background:linear-gradient(180deg,#fff,var(--c3));box-shadow:0 3px 8px var(--sh),inset 0 -2px 4px color-mix(in srgb,var(--c1) 25%,transparent)}
+.iconbtn img{width:100%;height:100%;display:block;aspect-ratio:1/1;object-fit:cover;border-radius:50%}
+.iconbtn.acc-on{font:600 17px var(--f-head);color:#fff;background:radial-gradient(circle at 35% 25%,var(--c1l),var(--c1) 55%,var(--c2))}
+.iconbtn.acc-on::after{content:"";position:absolute;right:0;bottom:0;width:11px;height:11px;border-radius:50%;background:#00cc66;border:2px solid #fff}
 .hero{padding:20px;margin-bottom:14px;color:#fff;border-radius:22px;position:relative;overflow:hidden;
   background:linear-gradient(180deg,hsl(var(--h) 75% 55%),hsl(var(--h) 80% 30%));box-shadow:0 8px 24px var(--sh),inset 0 1px 0 #fff9}
 .hero::before{content:"";position:absolute;left:0;right:0;top:0;height:50%;background:linear-gradient(180deg,#fff6,#fff0)}
@@ -167,4 +171,21 @@ svg.anim .wall{stroke-width:3}
 .theme .sw{display:flex;margin-left:auto}
 .theme .sw i{width:26px;height:26px;border-radius:50%;border:2px solid #fff;margin-left:-8px;box-shadow:0 2px 4px #0003}
 .theme .chk{color:var(--c4)}
+/* conta / login */
+.acc-note{font-size:13px;line-height:1.45;opacity:.88;margin-bottom:12px}
+.acc-or{text-align:center;font-size:12px;opacity:.65;margin:4px 0 10px}
+.acc-form{display:flex;flex-direction:column;gap:8px}
+.acc-form input{width:100%;padding:12px 14px;border-radius:16px;border:1.5px solid #fff;background:#ffffffcc;color:var(--c5);font:600 14px var(--f-body);text-transform:none;outline:none;box-shadow:inset 0 2px 4px #0001}
+.acc-form input:focus{border-color:var(--c1)}
+.acc-form .btn{margin:8px 0 4px;padding:13px;font-size:17px}
+.acc-err{color:var(--c4);font-size:12px;min-height:16px;text-align:center}
+.acc-sw{display:block;width:100%;background:none;border:none;color:var(--c2);font:600 13px var(--f-head);cursor:pointer;padding:6px 0}
+.acc-box{display:flex;align-items:center;gap:12px;padding:12px;border-radius:18px;background:#ffffffaa;border:1.5px solid #fff;margin-bottom:10px}
+.acc-av{width:46px;height:46px;border-radius:50%;flex:none;display:grid;place-items:center;font:600 20px var(--f-head);color:#fff;overflow:hidden;
+  background:radial-gradient(circle at 35% 25%,var(--c1l),var(--c1) 55%,var(--c2))}
+.acc-av img{width:100%;height:100%;object-fit:cover}
+.acc-box b{display:block;font:600 16px var(--f-head)}
+.acc-box span{display:block;font-size:12px;opacity:.8;text-transform:none}
+.acc-box .sync-ok{display:inline-block;margin-top:2px;font-style:normal;font-size:11px;color:var(--c2);font-weight:800}
+.acc-sum{font-size:13px;text-align:center;opacity:.85;margin-bottom:4px}
 @keyframes fade{from{opacity:0}}@keyframes up{from{transform:translateY(40px);opacity:0}}

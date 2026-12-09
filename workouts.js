@@ -69,3 +69,22 @@ const totalSeconds = (w) => {
   if (!w.pos) t += 10 + challengeSec(w);
   return t;
 };
+
+// Estimativa média de gasto calórico (kcal) por treino (base ~65 kg, METs por categoria e nível)
+const KCAL_RATE = {
+  pos: { relaxante: 2.6 },
+  cardio: { iniciante: 7.2, intermediário: 9.0, avançado: 10.5 },
+  corpo: { iniciante: 6.2, intermediário: 7.8, avançado: 9.0 },
+  inferiores: { iniciante: 6.2, intermediário: 7.8, avançado: 9.0 },
+  improviso: { iniciante: 6.0, intermediário: 7.5, avançado: 8.8 },
+  superiores: { iniciante: 5.2, intermediário: 6.5, avançado: 7.8 },
+  gluabs: { iniciante: 5.5, intermediário: 6.8, avançado: 8.0 },
+  abs: { iniciante: 5.0, intermediário: 6.2, avançado: 7.4 },
+};
+const workoutKcal = (w) => {
+  const activeSec = w.rounds * w.ex.length * w.work + (w.pos ? 0 : challengeSec(w));
+  const restSec = Math.max(0, totalSeconds(w) - activeSec);
+  const rate = KCAL_RATE[w.cat]?.[w.level] || 6.5;
+  return Math.round((activeSec / 60) * rate + (restSec / 60) * 2.0);
+};
+const estimateKcal = (w, sec) => Math.max(1, Math.round(workoutKcal(w) * (sec / Math.max(1, totalSeconds(w)))));

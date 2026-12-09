@@ -2,13 +2,30 @@
 const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 const store = {
   get: () => JSON.parse(localStorage.getItem("history") || "[]"),
-  add(e) { const h = this.get(); h.push(e); localStorage.setItem("history", JSON.stringify(h)); },
+  set(list) { localStorage.setItem("history", JSON.stringify(list)); },
+  add(e) {
+    const h = this.get(); h.push(e); this.set(h);
+    window.cloud?.saveSession?.(e)?.catch?.(() => {});
+  },
 };
+const entryKcal = (h) => {
+  if (typeof h.kcal === "number") return h.kcal;
+  const w = WORKOUTS.find((x) => x.id === h.id);
+  return w ? estimateKcal(w, h.sec || totalSeconds(w)) : Math.round((h.sec || 0) / 60 * 6);
+};
+let curView = "home";
+window.onCloudLogin = async () => {
+  if (!window.cloud?.syncHistory) return;
+  const merged = await window.cloud.syncHistory(store.get());
+  store.set(merged);
+  if (curView === "home") home();
+};
+setTimeout(() => { window.cloud?.onChange?.(() => { if (curView === "home") home(); }); }, 0);
 
 // ---------- temas ----------
 const THEMES = [
   { id: "lagoa", name: "lagoa", colors: ["#0e7c7b", "#17bebb", "#d4f4dd", "#d62246", "#4b1d3f"] },
-  { id: "gelo", name: "gelo aero", colors: ["#ffeaee", "#7f675b", "#0075f2", "#00f2f2", "#096b72"] },
+  { id: "lime", name: "lime", colors: ["#05668d", "#427aa1", "#cee0f3", "#679436", "#a5be00"] },
   { id: "pessego", name: "pêssego", colors: ["#eef4d4", "#daefb3", "#ea9e8d", "#d64550", "#1c2826"] },
   { id: "chiclete", name: "chiclete", colors: ["#2274a5", "#f75c03", "#f1c40f", "#d90368", "#00cc66"] },
 ];
@@ -24,6 +41,76 @@ function themeSheet() {
     b.onclick = () => { setTheme(t.id); bg.remove(); };
     sheet.appendChild(b);
   });
+  bg.onclick = (e) => { if (e.target === bg) bg.remove(); };
+  document.body.appendChild(bg);
+}
+
+// ---------- conta / firebase ----------
+function accountSheet() {
+  const c = window.cloud || { configured: false, user: null };
+  const bg = document.createElement("div"); bg.className = "sheet-bg";
+  const errMsg = (e) => ({
+    "auth/invalid-credential": "e-mail ou senha incorretos.",
+    "auth/email-already-in-use": "este e-mail já está cadastrado.",
+    "auth/weak-password": "a senha precisa ter pelo menos 6 caracteres.",
+    "auth/invalid-email": "digite um e-mail válido.",
+    "auth/popup-closed-by-user": "login com google cancelado.",
+    "auth/unauthorized-domain": "domínio não autorizado no console do firebase.",
+  }[e?.code] || e?.message || "não foi possível conectar.");
+
+  const render = () => {
+    const u = c.user;
+    if (u) {
+      const hist = store.get();
+      const week = hist.filter((h) => Date.now() - h.t < 7 * 864e5);
+      const mins = Math.round(week.reduce((a, h) => a + h.sec, 0) / 60);
+      const kcals = week.reduce((a, h) => a + entryKcal(h), 0);
+      bg.innerHTML = `<div class="sheet"><h2>${ic("user")} sua conta</h2>
+        <div class="acc-box">
+          <div class="acc-av">${u.photoURL ? `<img src="${u.photoURL}" alt="">` : (u.displayName || u.email || "?")[0]}</div>
+          <div><b>${u.displayName || "atleta"}</b><span>${u.email || ""}</span><em class="sync-ok">${c.syncing ? "sincronizando..." : "treinos salvos na nuvem"}</em></div>
+        </div>
+        <p class="acc-sum">${week.length} treinos · ${mins} min · ${kcals} kcal na semana · ${hist.length} no total</p>
+        <button class="btn alt" id="out">sair da conta</button></div>`;
+      bg.querySelector("#out").onclick = async () => { await c.logout(); bg.remove(); if (curView === "home") home(); };
+    } else if (!c.configured) {
+      bg.innerHTML = `<div class="sheet"><h2>${ic("user")} salvar na nuvem</h2>
+        <p class="acc-note">para ativar o login e sincronizar seus treinos, minutos e calorias entre aparelhos, cole as credenciais do seu projeto firebase no arquivo <b>firebase-config.js</b>.</p>
+        <p class="acc-note">enquanto isso, seu histórico continua salvo normalmente neste aparelho.</p>
+        <button class="btn" id="ok">entendi</button></div>`;
+      bg.querySelector("#ok").onclick = () => bg.remove();
+    } else {
+      let mode = "login";
+      const drawForm = () => {
+        bg.innerHTML = `<div class="sheet"><h2>${ic("user")} ${mode === "login" ? "entrar" : "criar conta"}</h2>
+          <p class="acc-note">entre para guardar seus treinos da semana, minutos, calorias e total na nuvem.</p>
+          <button class="btn alt" id="gg">entrar com google</button>
+          <div class="acc-or">ou com e-mail</div>
+          <form class="acc-form" id="af">
+            ${mode === "signup" ? `<input type="text" id="aname" placeholder="seu nome" autocomplete="name">` : ""}
+            <input type="email" id="aemail" placeholder="e-mail" required autocomplete="email">
+            <input type="password" id="apass" placeholder="senha (mín. 6 caracteres)" required minlength="6" autocomplete="${mode === "login" ? "current-password" : "new-password"}">
+            <p class="acc-err" id="aerr"></p>
+            <button class="btn" type="submit">${mode === "login" ? "entrar" : "criar conta"}</button>
+          </form>
+          <button class="acc-sw" id="sw">${mode === "login" ? "não tem conta? criar agora" : "já tem conta? entrar"}</button></div>`;
+        const showErr = (e) => { bg.querySelector("#aerr").textContent = errMsg(e); };
+        bg.querySelector("#gg").onclick = async () => { try { await c.loginGoogle(); bg.remove(); } catch (e) { showErr(e); } };
+        bg.querySelector("#sw").onclick = () => { mode = mode === "login" ? "signup" : "login"; drawForm(); };
+        bg.querySelector("#af").onsubmit = async (ev) => {
+          ev.preventDefault();
+          const email = bg.querySelector("#aemail").value.trim(), pass = bg.querySelector("#apass").value;
+          try {
+            if (mode === "login") await c.loginEmail(email, pass);
+            else await c.signupEmail(email, pass, bg.querySelector("#aname")?.value.trim());
+            bg.remove();
+          } catch (e) { showErr(e); }
+        };
+      };
+      drawForm();
+    }
+  };
+  render();
   bg.onclick = (e) => { if (e.target === bg) bg.remove(); };
   document.body.appendChild(bg);
 }
@@ -62,6 +149,12 @@ const RAD = Math.PI / 180, NS = "http://www.w3.org/2000/svg";
 const LEN = { torso: 26, head: 12, ua: 14, fa: 13, th: 18, sh: 18 };
 const DEF_EP = [-1, 0.3], DEF_KP = [1, 0];
 const ease = (t) => (1 - Math.cos(Math.PI * t)) / 2;
+const hermite = (p0, p1, p2, p3, u) => {
+  const d0 = p1 - p0, d1 = p2 - p1, d2 = p3 - p2;
+  const tan = (a, b) => (a * b <= 0) ? 0 : Math.sign(a) * Math.min(Math.abs(a + b) / 2, 3 * Math.min(Math.abs(a), Math.abs(b)));
+  const m1 = tan(d0, d1), m2 = tan(d1, d2), u2 = u * u, u3 = u2 * u;
+  return (2 * u3 - 3 * u2 + 1) * p1 + (u3 - 2 * u2 + u) * m1 + (-2 * u3 + 3 * u2) * p2 + (u3 - u2) * m2;
+};
 const add = (p, q) => [p[0] + q[0], p[1] + q[1]];
 const dirDown = (a, l) => [Math.sin(a * RAD) * l, Math.cos(a * RAD) * l];
 
@@ -141,15 +234,17 @@ function figure(id, fixedK) {
   const obj = { svg, tick(now) {
     try {
       const n = frames.length, k = fixedK ?? Math.max(0, now - start) / 1000 / an.speed;
-      const i = Math.floor(k) % n, f = ease(k - Math.floor(k));
-      const A = frames[i], B = frames[(i + 1) % n];
-      const L = (a, b) => a + (b - a) * f, L2 = (a, b) => [L(a[0], b[0]), L(a[1], b[1])];
-      const H = L2(A.hip, B.hip), t = L(A.t, B.t), hd = L(A.hd, B.hd);
+      const i = Math.floor(k) % n, u = k - Math.floor(k), f = ease(u);
+      const P0 = frames[(i - 1 + n) % n], A = frames[i], B = frames[(i + 1) % n], P3 = frames[(i + 2) % n];
+      const L = (a, b) => a + (b - a) * f;
+      const S1 = (fn) => n === 2 ? L(fn(A), fn(B)) : hermite(fn(P0), fn(A), fn(B), fn(P3), u);
+      const S2 = (fn) => [S1((x) => fn(x)[0]), S1((x) => fn(x)[1])];
+      const H = S2((x) => x.hip), t = S1((x) => x.t), hd = S1((x) => x.hd);
       const S = [H[0] + Math.sin(t * RAD) * LEN.torso, H[1] - Math.cos(t * RAD) * LEN.torso];
       const HD = [S[0] + Math.sin((t + hd) * RAD) * LEN.head, S[1] - Math.cos((t + hd) * RAD) * LEN.head];
       const lim = (key, root, a, b) => (A[key].ang && B[key].ang)
-        ? fk(root, L2(A[key].ang, B[key].ang), a, b)
-        : ik(root, L2(A[key].T, B[key].T), a, b, L2(A[key].pref, B[key].pref));
+        ? fk(root, (n > 2 && P0[key].ang && P3[key].ang) ? S2((x) => x[key].ang) : [L(A[key].ang[0], B[key].ang[0]), L(A[key].ang[1], B[key].ang[1])], a, b)
+        : ik(root, S2((x) => x[key].T), a, b, [L(A[key].pref[0], B[key].pref[0]), L(A[key].pref[1], B[key].pref[1])]);
       const na = lim("na", S, LEN.ua, LEN.fa), fa = lim("fa", S, LEN.ua, LEN.fa), nl = lim("nl", H, LEN.th, LEN.sh), fl = lim("fl", H, LEN.th, LEN.sh);
       pts(farArm, fa); pts(farLeg, fl); pts(nearLeg, nl); pts(nearArm, na);
       setC(farHand, fa[2]); setC(nearHand, na[2]); setC(hip, H); setC(head, HD);
@@ -183,14 +278,21 @@ function thumb(id) { const d = document.createElement("div"); d.className = "thu
 // ---------- telas ----------
 let selCat = "todos";
 function home() {
+  curView = "home";
   const hist = store.get();
   const week = hist.filter((h) => Date.now() - h.t < 7 * 864e5);
   const mins = Math.round(week.reduce((a, h) => a + h.sec, 0) / 60);
+  const kcals = week.reduce((a, h) => a + entryKcal(h), 0);
+  const u = window.cloud?.user;
+  const accBtn = u
+    ? `<button class="iconbtn acc-on" id="acc" aria-label="conta">${u.photoURL ? `<img src="${u.photoURL}" alt="">` : (u.displayName || u.email || "u")[0]}</button>`
+    : `<button class="iconbtn" id="acc" aria-label="entrar">${ic("user")}</button>`;
   $app.innerHTML = `<div class="top"><div class="brand"><div class="logo">${ic("repeat")}</div><div><h1>gira</h1><p class="sub">treinos em circuito, só com o peso do corpo</p></div></div>
-  <button class="iconbtn" id="themes" aria-label="temas">${ic("palette")}</button></div>
-  <div class="stats"><div class="stat glass"><b>${week.length}</b><span>treinos na semana</span></div>
-  <div class="stat glass"><b>${mins}</b><span>minutos</span></div><div class="stat glass"><b>${hist.length}</b><span>total</span></div></div>
+  <div class="top-acts">${accBtn}<button class="iconbtn" id="themes" aria-label="temas">${ic("palette")}</button></div></div>
+  <div class="stats"><div class="stat glass"><b>${week.length}</b><span>na semana</span></div>
+  <div class="stat glass"><b>${mins}</b><span>minutos</span></div><div class="stat glass"><b>${kcals}</b><span>kcal</span></div><div class="stat glass"><b>${hist.length}</b><span>total</span></div></div>
   <div class="chips" id="chips"></div><h2>treinos</h2><div id="list"></div>`;
+  document.getElementById("acc").onclick = accountSheet;
   document.getElementById("themes").onclick = themeSheet;
   const chips = document.getElementById("chips");
   CATEGORIES.forEach((c) => {
@@ -203,7 +305,7 @@ function home() {
     const c = document.createElement("div"); c.className = "card glass";
     c.appendChild(thumb(w.ex[0]));
     const t = document.createElement("div");
-    t.innerHTML = `<h3>${w.title}</h3><p><span>${ic("clock")} ${Math.round(totalSeconds(w) / 60)} min</span><span>${ic("list")} ${w.ex.length} exercícios</span><span>${ic("dumbbell")} ${w.level}</span></p>${w.equip ? `<p class="eq">${ic("chair")} usa: ${w.equip}</p>` : ""}`;
+    t.innerHTML = `<h3>${w.title}</h3><p><span>${ic("clock")} ${Math.round(totalSeconds(w) / 60)} min</span><span>${ic("flame")} ~${workoutKcal(w)} kcal</span><span>${ic("list")} ${w.ex.length} ex.</span><span>${ic("dumbbell")} ${w.level}</span></p>${w.equip ? `<p class="eq">${ic("chair")} usa: ${w.equip}</p>` : ""}`;
     c.appendChild(t);
     const g = document.createElement("div"); g.className = "go"; g.innerHTML = ic("chevron"); c.appendChild(g);
     c.onclick = () => detail(w); list.appendChild(c);
@@ -211,10 +313,11 @@ function home() {
 }
 
 function detail(w) {
+  curView = "detail";
   const ch = !w.pos;
   $app.innerHTML = `<button class="back">${ic("back")} voltar</button>
   <div class="hero" style="--h:${w.hue}"><h1>${w.title}</h1>
-  <p><span>${ic("clock")} ${Math.round(totalSeconds(w) / 60)} min</span><span>${ic("repeat")} ${w.rounds} ${w.rounds > 1 ? "voltas" : "volta"}</span><span>${ic("flame")} ${w.work}s / pausa ${w.rest}s</span><span>${ic("dumbbell")} ${w.level}</span></p>
+  <p><span>${ic("clock")} ${Math.round(totalSeconds(w) / 60)} min</span><span>${ic("flame")} ~${workoutKcal(w)} kcal</span><span>${ic("repeat")} ${w.rounds} ${w.rounds > 1 ? "voltas" : "volta"}</span><span>${w.work}s / pausa ${w.rest}s</span><span>${ic("dumbbell")} ${w.level}</span></p>
   ${w.equip ? `<p>${ic("chair")} improvise com: ${w.equip}</p>` : ""}</div>
   <p class="hintline">${ic("rotate")} toque num card para virar e ver a foto e a dica</p>
   <div class="grid" id="exs"></div>
@@ -271,11 +374,13 @@ function play(w) {
 
   const quit = () => { close(); detail(w); };
   const finish = () => {
-    clearInterval(iv); wake?.release?.(); const sec = Math.round(elapsed); store.add({ id: w.id, t: Date.now(), sec });
+    clearInterval(iv); wake?.release?.();
+    const sec = Math.round(elapsed), kcal = estimateKcal(w, sec);
+    store.add({ id: w.id, t: Date.now(), sec, kcal });
     beep(1200, .4); say("treino concluído! parabéns!");
     el.className = "done-bg"; el.style.background = "";
     el.innerHTML = `<div class="done"><div class="trophy">${ic("trophy")}</div><h1>${w.pos ? "alongamento concluído!" : "treino concluído!"}</h1><p style="margin-top:6px">${w.title}</p>
-      <div class="big">${fmt(sec)}</div><p>de treino</p>
+      <div class="big">${fmt(sec)}</div><p>de treino · ~${kcal} kcal</p>
       ${w.post ? `<button class="btn alt" id="post">${ic("moon")} alongar agora</button>` : ""}
       <button class="btn" id="home">voltar ao início</button></div>`;
     el.querySelector("#home").onclick = () => { close(); home(); };

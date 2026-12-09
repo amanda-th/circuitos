@@ -24,7 +24,7 @@ const EXERCISES = {
   jumpsquat: { name: "agachamento com salto", muscles: "pernas e cardio", img: "Freehand_Jump_Squat",
     tip: "desça no agachamento e salte forte com os braços para cima. aterrisse suave, joelhos flexionados.",
     cues: ["aterrisse suave com os joelhos flexionados para amortecer", "use os braços para ganhar impulso no salto", "se cansar, faça sem salto mantendo o ritmo"],
-    anim: { speed: 0.36, frames: [
+    anim: { speed: 0.42, frames: [
       { hip: [33, 68], t: 32, a: [85, 85], foot: [46, 85.5] },
       { hip: [44, 48], t: 4, a: [130, 130], foot: [46, 83] },
       { hip: [44, 33], t: 0, a: [170, 170], foot: [46, 68.5] },
@@ -66,7 +66,7 @@ const EXERCISES = {
   donkey: { name: "coice de glúteo", muscles: "glúteos", img: "Glute_Kickback",
     tip: "em quatro apoios, mãos sob os ombros. chute o calcanhar para o teto mantendo o joelho dobrado e o abdômen firme.",
     cues: ["chute o calcanhar em direção ao teto mantendo o joelho dobrado", "mantenha o abdômen firme para não balançar a lombar", "subida controlada apertando bem o glúteo no topo"],
-    anim: { speed: 0.42, frames: [
+    anim: { speed: 0.46, frames: [
       { hip: [52, 66], sh: [78, 59], hd: 12, hand: [78, 85.5], ep: [-1, -0.5], foot: [32, 84.5], kp: [0.3, 1], ffoot: [32, 84.5], fkp: [0.3, 1] },
       { hip: [52, 66], sh: [78, 59], hd: 12, hand: [78, 85.5], ep: [-1, -0.5], foot: [24, 72], kp: [0, 1], ffoot: [32, 84.5], fkp: [0.3, 1] },
       { hip: [52, 66], sh: [78, 59], hd: 12, hand: [78, 85.5], ep: [-1, -0.5], foot: [28, 52], kp: [-0.4, 1], ffoot: [32, 84.5], fkp: [0.3, 1] },
@@ -110,7 +110,7 @@ const EXERCISES = {
   highknees: { name: "joelho alto (alternando pernas)", muscles: "cardio",
     tip: "corra no lugar levando o joelho na altura do quadril. braços acompanham, abdômen firme.",
     cues: ["eleve bem os joelhos até a altura do quadril", "use os braços no ritmo e mantenha o abdômen firme", "se precisar diminuir o impacto, faça marchando rápido"],
-    anim: { speed: 0.18, frames: [
+    anim: { speed: 0.28, frames: [
       { hip: [48, 50], t: 4, hand: [34, 42], ep: [-1, 0.2], fhand: [64, 30], fep: [0.3, 1], foot: [58, 68], kp: [1, -0.3], ffoot: [46, 85.5], fkp: [1, 0] },
       { hip: [48, 51], t: 3, hand: [48, 42], ep: [-1, 0.3], fhand: [48, 42], fep: [-1, 0.3], foot: [48, 85.5], kp: [1, 0], ffoot: [46, 85.5], fkp: [1, 0] },
       { hip: [48, 50], t: 4, hand: [64, 30], ep: [0.3, 1], fhand: [34, 42], fep: [-1, 0.2], foot: [46, 85.5], kp: [1, 0], ffoot: [58, 68], fkp: [1, -0.3] },
@@ -118,7 +118,7 @@ const EXERCISES = {
   buttkick: { name: "calcanhar no glúteo (alternando)", muscles: "cardio e posteriores", img: "Single_Leg_Butt_Kick",
     tip: "corrida no lugar chutando o calcanhar em direção ao bumbum. mantenha o ritmo e o tronco alto.",
     cues: ["tente encostar o calcanhar no glúteo mantendo o tronco alto", "aterrisse na ponta dos pés, leve e constante", "mantenha a respiração no ritmo"],
-    anim: { speed: 0.18, frames: [
+    anim: { speed: 0.28, frames: [
       { hip: [48, 50], t: 0, hand: [36, 40], ep: [-1, 0.3], fhand: [62, 32], fep: [0.2, 1], foot: [40, 56], kp: [0.3, 1], ffoot: [48, 85.5], fkp: [1, 0] },
       { hip: [48, 51], t: 0, hand: [48, 42], ep: [-1, 0.3], fhand: [48, 42], fep: [-1, 0.3], foot: [47, 85.5], kp: [1, 0], ffoot: [48, 85.5], fkp: [1, 0] },
       { hip: [48, 50], t: 0, hand: [62, 32], ep: [0.2, 1], fhand: [36, 40], fep: [-1, 0.3], foot: [48, 85.5], kp: [1, 0], ffoot: [40, 56], fkp: [0.3, 1] },
@@ -126,7 +126,7 @@ const EXERCISES = {
   kneetuck: { name: "salto com joelhos ao peito", muscles: "cardio e core", img: "Knee_Tuck_Jump",
     tip: "salte e traga os dois joelhos em direção ao peito. aterrisse macio e já repita.",
     cues: ["aterrisse macio dobrando os joelhos para amortecer", "puxe os joelhos em direção ao peito com o abdômen firme", "se cansar, faça um agachamento rápido sem salto"],
-    anim: { speed: 0.34, frames: [
+    anim: { speed: 0.42, frames: [
       { hip: [42, 65], t: 26, a: [-35, -25], foot: [48, 85.5], kp: [1, -0.2] },
       { hip: [46, 46], t: 4, a: [80, 110], foot: [48, 81], kp: [1, -0.1] },
       { hip: [46, 36], t: 12, a: [30, 95], foot: [50, 56], kp: [1, -0.6] },
@@ -142,7 +142,7 @@ const EXERCISES = {
   burpee: { name: "burpee", muscles: "corpo todo",
     tip: "agache, apoie as mãos, salte os pés para trás (prancha), volte e salte para cima. versão leve: sem o salto.",
     cues: ["se ficar muito intenso, faça caminhando os pés para trás sem saltar", "mantenha o abdômen firme quando cair na prancha", "mantenha um ritmo constante até o fim"],
-    anim: { speed: 0.55, frames: [
+    anim: { speed: 0.62, frames: [
       { hip: [46, 50.5], t: 0, a: [0, 0], foot: [46, 85.5] },
       { hip: [42, 72], sh: [66, 62], hand: [72, 85.5], ep: [-1, 0.2], foot: [50, 85.5], kp: [1, -0.3] },
       { hip: [47.8, 68.9], sh: [72, 59.5], hand: [72, 85.5], ep: [-1, -0.3], foot: [14.2, 82] },
