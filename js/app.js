@@ -1,0 +1,445 @@
+﻿const $app = document.getElementById("app");
+const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+const store = {
+  get: () => JSON.parse(localStorage.getItem("history") || "[]"),
+  set(list) { localStorage.setItem("history", JSON.stringify(list)); },
+  add(e) {
+    const h = this.get(); h.push(e); this.set(h);
+    window.cloud?.saveSession?.(e)?.catch?.(() => {});
+  },
+};
+const entryKcal = (h) => {
+  if (typeof h.kcal === "number") return h.kcal;
+  const w = WORKOUTS.find((x) => x.id === h.id);
+  return w ? estimateKcal(w, h.sec || totalSeconds(w)) : Math.round((h.sec || 0) / 60 * 6);
+};
+let curView = "home";
+window.onCloudLogin = async () => {
+  if (!window.cloud?.syncHistory) return;
+  const merged = await window.cloud.syncHistory(store.get());
+  store.set(merged);
+  if (curView === "home") home();
+};
+setTimeout(() => { window.cloud?.onChange?.(() => { if (curView === "home") home(); }); }, 0);
+
+// ---------- temas ----------
+const THEMES = [
+  { id: "lagoa", name: "lagoa", colors: ["#0e7c7b", "#17bebb", "#d4f4dd", "#d62246", "#4b1d3f"] },
+  { id: "lime", name: "lime", colors: ["#05668d", "#427aa1", "#cee0f3", "#679436", "#a5be00"] },
+  { id: "pessego", name: "pêssego", colors: ["#eef4d4", "#daefb3", "#ea9e8d", "#d64550", "#1c2826"] },
+  { id: "chiclete", name: "chiclete", colors: ["#2274a5", "#f75c03", "#f1c40f", "#d90368", "#00cc66"] },
+];
+const setTheme = (id) => { document.documentElement.dataset.theme = id; localStorage.setItem("theme", id); };
+function themeSheet() {
+  const cur = document.documentElement.dataset.theme || "lagoa";
+  const bg = document.createElement("div"); bg.className = "sheet-bg";
+  bg.innerHTML = `<div class="sheet"><h2>${ic("palette")} temas</h2></div>`;
+  const sheet = bg.firstChild;
+  THEMES.forEach((t) => {
+    const b = document.createElement("button"); b.className = "theme" + (t.id === cur ? " on" : "");
+    b.innerHTML = `${t.name}<span class="sw">${t.colors.map((c) => `<i style="background:${c}"></i>`).join("")}</span>`;
+    b.onclick = () => { setTheme(t.id); bg.remove(); };
+    sheet.appendChild(b);
+  });
+  bg.onclick = (e) => { if (e.target === bg) bg.remove(); };
+  document.body.appendChild(bg);
+}
+
+// ---------- conta / firebase ----------
+function accountSheet() {
+  const c = window.cloud || { configured: false, user: null };
+  const bg = document.createElement("div"); bg.className = "sheet-bg";
+  const errMsg = (e) => ({
+    "auth/invalid-credential": "e-mail ou senha incorretos.",
+    "auth/email-already-in-use": "este e-mail já está cadastrado.",
+    "auth/weak-password": "a senha precisa ter pelo menos 6 caracteres.",
+    "auth/invalid-email": "digite um e-mail válido.",
+    "auth/popup-closed-by-user": "login com google cancelado.",
+    "auth/unauthorized-domain": "domínio não autorizado no console do firebase.",
+  }[e?.code] || e?.message || "não foi possível conectar.");
+
+  const render = () => {
+    const u = c.user;
+    if (u) {
+      const hist = store.get();
+      const week = hist.filter((h) => Date.now() - h.t < 7 * 864e5);
+      const mins = Math.round(week.reduce((a, h) => a + h.sec, 0) / 60);
+      const kcals = week.reduce((a, h) => a + entryKcal(h), 0);
+      bg.innerHTML = `<div class="sheet"><h2>${ic("user")} sua conta</h2>
+        <div class="acc-box">
+          <div class="acc-av">${u.photoURL ? `<img src="${u.photoURL}" alt="">` : (u.displayName || u.email || "?")[0]}</div>
+          <div><b>${u.displayName || "atleta"}</b><span>${u.email || ""}</span><em class="sync-ok">${c.syncing ? "sincronizando..." : "treinos salvos na nuvem"}</em></div>
+        </div>
+        <p class="acc-sum">${week.length} treinos · ${mins} min · ${kcals} kcal na semana · ${hist.length} no total</p>
+        <button class="btn alt" id="out">sair da conta</button></div>`;
+      bg.querySelector("#out").onclick = async () => { await c.logout(); bg.remove(); if (curView === "home") home(); };
+    } else if (!c.configured) {
+      bg.innerHTML = `<div class="sheet"><h2>${ic("user")} salvar na nuvem</h2>
+        <p class="acc-note">para ativar o login e sincronizar seus treinos, minutos e calorias entre aparelhos, cole as credenciais do seu projeto firebase no arquivo <b>config/firebase-config.js</b>.</p>
+        <p class="acc-note">enquanto isso, seu histórico continua salvo normalmente neste aparelho.</p>
+        <button class="btn" id="ok">entendi</button></div>`;
+      bg.querySelector("#ok").onclick = () => bg.remove();
+    } else {
+      let mode = "login";
+      const drawForm = () => {
+        bg.innerHTML = `<div class="sheet"><h2>${ic("user")} ${mode === "login" ? "entrar" : "criar conta"}</h2>
+          <p class="acc-note">entre para guardar seus treinos da semana, minutos, calorias e total na nuvem.</p>
+          <button class="btn alt" id="gg">entrar com google</button>
+          <div class="acc-or">ou com e-mail</div>
+          <form class="acc-form" id="af">
+            ${mode === "signup" ? `<input type="text" id="aname" placeholder="seu nome" autocomplete="name">` : ""}
+            <input type="email" id="aemail" placeholder="e-mail" required autocomplete="email">
+            <input type="password" id="apass" placeholder="senha (mín. 6 caracteres)" required minlength="6" autocomplete="${mode === "login" ? "current-password" : "new-password"}">
+            <p class="acc-err" id="aerr"></p>
+            <button class="btn" type="submit">${mode === "login" ? "entrar" : "criar conta"}</button>
+          </form>
+          <button class="acc-sw" id="sw">${mode === "login" ? "não tem conta? criar agora" : "já tem conta? entrar"}</button></div>`;
+        const showErr = (e) => { bg.querySelector("#aerr").textContent = errMsg(e); };
+        bg.querySelector("#gg").onclick = async () => { try { await c.loginGoogle(); bg.remove(); } catch (e) { showErr(e); } };
+        bg.querySelector("#sw").onclick = () => { mode = mode === "login" ? "signup" : "login"; drawForm(); };
+        bg.querySelector("#af").onsubmit = async (ev) => {
+          ev.preventDefault();
+          const email = bg.querySelector("#aemail").value.trim(), pass = bg.querySelector("#apass").value;
+          try {
+            if (mode === "login") await c.loginEmail(email, pass);
+            else await c.signupEmail(email, pass, bg.querySelector("#aname")?.value.trim());
+            bg.remove();
+          } catch (e) { showErr(e); }
+        };
+      };
+      drawForm();
+    }
+  };
+  render();
+  bg.onclick = (e) => { if (e.target === bg) bg.remove(); };
+  document.body.appendChild(bg);
+}
+
+// ---------- ícones (SVG estilo glossy 2000s/2010s) ----------
+const ICONS = {
+  grid: '<rect x="2.5" y="2.5" width="8.5" height="8.5" rx="2.5" fill="currentColor"/><rect x="13" y="2.5" width="8.5" height="8.5" rx="2.5" fill="currentColor"/><rect x="2.5" y="13" width="8.5" height="8.5" rx="2.5" fill="currentColor"/><rect x="13" y="13" width="8.5" height="8.5" rx="2.5" fill="currentColor"/><path d="M4 4.5h5.5M14.5 4.5H20M4 15h5.5M14.5 15H20" stroke="#fff9" stroke-width="1.4"/>',
+  user: '<circle cx="12" cy="7.5" r="4.5" fill="currentColor"/><path d="M3.5 21c.6-4.5 4-7 8.5-7s7.9 2.5 8.5 7z" fill="currentColor"/><path d="M9.8 5.8a2.5 2.5 0 0 1 3.6 0" stroke="#fff9" stroke-width="1.4"/>',
+  dumbbell: '<rect x="2" y="8" width="3.5" height="8" rx="1.5" fill="currentColor"/><rect x="5.5" y="5.5" width="3.5" height="13" rx="1.6" fill="currentColor"/><rect x="15" y="5.5" width="3.5" height="13" rx="1.6" fill="currentColor"/><rect x="18.5" y="8" width="3.5" height="8" rx="1.5" fill="currentColor"/><rect x="8.5" y="10.2" width="7" height="3.6" fill="currentColor"/><path d="M6.8 7.5v4M16.3 7.5v4" stroke="#fff9" stroke-width="1.3"/>',
+  zap: '<polygon points="13.5 1.5 3.5 13.5 11.5 13.5 10 22.5 20.5 10.5 12.5 10.5" fill="currentColor"/><path d="M12.2 4.5 7 11.5" stroke="#fff9" stroke-width="1.4"/>',
+  heart: '<path d="M12 21.3 4.2 13.8a5.4 5.4 0 0 1 7.6-7.6L12 6.5l.2-.3a5.4 5.4 0 0 1 7.6 7.6z" fill="currentColor"/><path d="M7.2 7.5a2.4 2.4 0 0 1 2.8-.6" stroke="#fffb" stroke-width="1.6"/>',
+  target: '<path fill="currentColor" fill-rule="evenodd" d="M12 2a10 10 0 1 0 0 20 10 10 0 1 0 0-20zm0 3.6a6.4 6.4 0 1 1 0 12.8 6.4 6.4 0 1 1 0-12.8z"/><circle cx="12" cy="12" r="3.4" fill="currentColor"/>',
+  star: '<polygon points="12 2 15.2 8.3 22 9.3 17 14.2 18.2 21 12 17.7 5.8 21 7 14.2 2 9.3 8.8 8.3" fill="currentColor"/><path d="M10.5 6.5 12 4l1.2 2.5" stroke="#fff9" stroke-width="1.4"/>',
+  flame: '<path fill="currentColor" fill-rule="evenodd" d="M12.2 2c.6 3.3 3.4 4.8 5.2 7.4 1.3 1.9 1.8 4 1.2 6.1A7 7 0 1 1 5.6 11c.5-1.5 1.5-2.8 2.8-3.8-.2 1.7.4 3 1.4 3.7C9.6 7.8 10.4 4.5 12.2 2zm-.2 17.2c1.4 0 2.2-1.4 1.8-3.1-.5-1.3-1.7-2.2-2.4-3.5-1.4 1.2-2.4 2.3-2.4 3.7 0 1.7 1.2 2.9 3 2.9z"/>',
+  play: '<path d="M6.5 3.8c0-1 1.1-1.6 2-1.1l12 7.2c.8.5.8 1.7 0 2.2l-12 7.2c-.9.5-2-.1-2-1.1z" fill="currentColor"/><path d="M8.5 6.2 15 10" stroke="#fff9" stroke-width="1.5"/>',
+  pause: '<rect x="5" y="3.5" width="5.5" height="17" rx="2" fill="currentColor"/><rect x="13.5" y="3.5" width="5.5" height="17" rx="2" fill="currentColor"/><path d="M6.8 6v4.5M15.3 6v4.5" stroke="#fff9" stroke-width="1.4"/>',
+  next: '<path d="M4 5.2c0-1 1.1-1.6 1.9-1l9.2 6.8c.7.5.7 1.5 0 2L5.9 19.8c-.8.6-1.9 0-1.9-1z" fill="currentColor"/><rect x="16.5" y="4" width="3.8" height="16" rx="1.6" fill="currentColor"/><path d="M6 7.5 10.5 10.5" stroke="#fff8" stroke-width="1.3"/>',
+  prev: '<path d="M20 5.2c0-1-1.1-1.6-1.9-1L8.9 11c-.7.5-.7 1.5 0 2l9.2 6.8c.8.6 1.9 0 1.9-1z" fill="currentColor"/><rect x="3.7" y="4" width="3.8" height="16" rx="1.6" fill="currentColor"/><path d="M18 7.5 13.5 10.5" stroke="#fff8" stroke-width="1.3"/>',
+  x: '<path d="M6 6 18 18M18 6 6 18" stroke="currentColor" stroke-width="3.4"/>',
+  back: '<path d="M19.5 12H6.5M12.5 5.5 5.5 12l7 6.5" stroke="currentColor" stroke-width="3"/>',
+  chevron: '<path d="M9 5.5 16 12l-7 6.5" stroke="currentColor" stroke-width="3.2"/>',
+  clock: '<path fill="currentColor" fill-rule="evenodd" d="M12 2.2a9.8 9.8 0 1 0 0 19.6 9.8 9.8 0 1 0 0-19.6zm0 2.8a7 7 0 1 1 0 14 7 7 0 1 1 0-14z"/><path d="M12 7.2V12l3.5 2.2" stroke="currentColor" stroke-width="2.4"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/>',
+  repeat: '<path d="M17.5 2.5 22 6.5l-4.5 4v-2.4H7.5A3.2 3.2 0 0 0 4.3 11v.8H1.8V11a5.7 5.7 0 0 1 5.7-5.7h10z" fill="currentColor"/><path d="M6.5 21.5 2 17.5l4.5-4v2.4h10a3.2 3.2 0 0 0 3.2-2.9v-.8h2.5v.8a5.7 5.7 0 0 1-5.7 5.7h-10z" fill="currentColor"/>',
+  list: '<circle cx="4.2" cy="6" r="2" fill="currentColor"/><circle cx="4.2" cy="12" r="2" fill="currentColor"/><circle cx="4.2" cy="18" r="2" fill="currentColor"/><rect x="8.5" y="4.4" width="13" height="3.2" rx="1.6" fill="currentColor"/><rect x="8.5" y="10.4" width="13" height="3.2" rx="1.6" fill="currentColor"/><rect x="8.5" y="16.4" width="13" height="3.2" rx="1.6" fill="currentColor"/>',
+  trophy: '<path d="M6 3h12v6.5a6 6 0 0 1-12 0z" fill="currentColor"/><path d="M6 5H3.5a2.2 2.2 0 0 0 0 4.4H6M18 5h2.5a2.2 2.2 0 0 1 0 4.4H18" stroke="currentColor" stroke-width="2.2"/><rect x="10.2" y="14.5" width="3.6" height="4.2" fill="currentColor"/><rect x="6.5" y="18.5" width="11" height="3" rx="1.5" fill="currentColor"/><path d="M8.5 5.5v3.5" stroke="#fff9" stroke-width="1.5"/>',
+  home: '<path d="M2.5 11.2 12 3l9.5 8.2v1.2h-2.2V21h-5.3v-6.2h-4V21H4.7v-8.6H2.5z" fill="currentColor"/><path d="M8.5 8.2 12 5.3l3.5 2.9" stroke="#fff8" stroke-width="1.4"/>',
+  moon: '<path d="M13.2 2.5a9.5 9.5 0 1 0 8.3 13.8A7.6 7.6 0 0 1 13.2 2.5z" fill="currentColor"/><path d="M7.5 10.5a5 5 0 0 1 2.2-4.2" stroke="#fff8" stroke-width="1.4"/>',
+  rotate: '<path d="M20.5 12a8.5 8.5 0 1 1-2.5-6l2.5-2.5V10h-6.5l2.3-2.3A6 6 0 1 0 18 12z" fill="currentColor"/>',
+  chair: '<rect x="5" y="3" width="3.2" height="18" rx="1.4" fill="currentColor"/><rect x="5" y="11.5" width="14" height="3.2" rx="1.4" fill="currentColor"/><rect x="15.8" y="12.5" width="3.2" height="8.5" rx="1.4" fill="currentColor"/><rect x="5" y="6" width="9" height="3" rx="1.4" fill="currentColor"/>',
+  palette: '<path fill="currentColor" fill-rule="evenodd" d="M12 2.2C6.5 2.2 2.2 6.5 2.2 12s4.3 9.8 9.8 9.8c1.1 0 1.9-.8 1.9-1.8 0-.5-.2-.9-.5-1.2-.3-.3-.4-.7-.4-1.1 0-.9.8-1.7 1.7-1.7h2c3 0 5.3-2.3 5.3-5.2 0-4.9-4.5-8.6-10-8.6zM7.5 10a1.5 1.5 0 1 0 0 3 1.5 1.5 0 1 0 0-3zm2.3-4a1.5 1.5 0 1 0 0 3 1.5 1.5 0 1 0 0-3zm4.7 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 1 0 0-3zm2.7 3.7a1.5 1.5 0 1 0 0 3 1.5 1.5 0 1 0 0-3z"/>',
+};
+const ic = (n) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>`;
+
+// ---------- animação em código: IK de 2 ossos (mãos e pés presos nos alvos) ----------
+const RAD = Math.PI / 180, NS = "http://www.w3.org/2000/svg";
+const LEN = { torso: 26, head: 12, ua: 14, fa: 13, th: 18, sh: 18 };
+const DEF_EP = [-1, 0.3], DEF_KP = [1, 0];
+const ease = (t) => (1 - Math.cos(Math.PI * t)) / 2;
+const hermite = (p0, p1, p2, p3, u) => {
+  const d0 = p1 - p0, d1 = p2 - p1, d2 = p3 - p2;
+  const tan = (a, b) => (a * b <= 0) ? 0 : Math.sign(a) * Math.min(Math.abs(a + b) / 2, 3 * Math.min(Math.abs(a), Math.abs(b)));
+  const m1 = tan(d0, d1), m2 = tan(d1, d2), u2 = u * u, u3 = u2 * u;
+  return (2 * u3 - 3 * u2 + 1) * p1 + (u3 - 2 * u2 + u) * m1 + (-2 * u3 + 3 * u2) * p2 + (u3 - u2) * m2;
+};
+const add = (p, q) => [p[0] + q[0], p[1] + q[1]];
+const dirDown = (a, l) => [Math.sin(a * RAD) * l, Math.cos(a * RAD) * l];
+
+// resolve ossos a->b ligando a raiz R ao alvo T; "pref" escolhe o lado da dobra (cotovelo/joelho). Nunca desconecta.
+function ik(R, T, a, b, pref) {
+  const dx = T[0] - R[0], dy = T[1] - R[1];
+  const d = Math.min(Math.max(Math.hypot(dx, dy), Math.abs(a - b) + 0.01), a + b - 0.01);
+  const base = Math.atan2(dy, dx);
+  const A = Math.acos(Math.max(-1, Math.min(1, (a * a + d * d - b * b) / (2 * a * d))));
+  const E = [R[0] + Math.cos(base) * d, R[1] + Math.sin(base) * d], mp = [(R[0] + E[0]) / 2, (R[1] + E[1]) / 2];
+  const c1 = [R[0] + Math.cos(base + A) * a, R[1] + Math.sin(base + A) * a];
+  const c2 = [R[0] + Math.cos(base - A) * a, R[1] + Math.sin(base - A) * a];
+  const s1 = (c1[0] - mp[0]) * pref[0] + (c1[1] - mp[1]) * pref[1], s2 = (c2[0] - mp[0]) * pref[0] + (c2[1] - mp[1]) * pref[1];
+  return [R, s1 >= s2 ? c1 : c2, E];
+}
+const fk = (R, ang, a, b) => { const M = add(R, dirDown(ang[0], a)); return [R, M, add(M, dirDown(ang[1], b))]; };
+const unit = (v, def) => { const l = Math.hypot(v[0], v[1]); return l < 0.5 ? def : [v[0] / l, v[1] / l]; };
+
+// transforma um frame escrito à mão em alvos numéricos interpoláveis
+function prep(f) {
+  const hip = f.hip;
+  const t = f.sh ? Math.atan2(f.sh[0] - hip[0], -(f.sh[1] - hip[1])) / RAD : (f.t || 0);
+  const S = [hip[0] + Math.sin(t * RAD) * LEN.torso, hip[1] - Math.cos(t * RAD) * LEN.torso];
+  const arm = (hand, ang, ep) => hand
+    ? { J: ik(S, hand, LEN.ua, LEN.fa, ep || DEF_EP) }
+    : { J: fk(S, ang || [0, 0], LEN.ua, LEN.fa), ang: ang || [0, 0] };
+  const leg = (foot, ang, kp) => foot
+    ? { J: ik(hip, foot, LEN.th, LEN.sh, kp || DEF_KP) }
+    : { J: fk(hip, ang || [0, 0], LEN.th, LEN.sh), ang: ang || [0, 0] };
+  const na = arm(f.hand, f.a, f.ep);
+  const fa = f.fhand ? arm(f.fhand, null, f.fep || f.ep) : f.fa ? arm(null, f.fa) : na;
+  const nl = leg(f.foot, f.l, f.kp);
+  const fl = f.ffoot ? leg(f.ffoot, null, f.fkp || f.kp) : f.fl ? leg(null, f.fl) : nl;
+  const pack = (res, def) => {
+    const J = res.J;
+    return { T: J[2], ang: res.ang || null, pref: unit([J[1][0] - (J[0][0] + J[2][0]) / 2, J[1][1] - (J[0][1] + J[2][1]) / 2], def) };
+  };
+  return { hip, t, hd: f.hd || 0, na: pack(na, DEF_EP), fa: pack(fa, DEF_EP), nl: pack(nl, DEF_KP), fl: pack(fl, DEF_KP) };
+}
+
+const live = new Set();
+function figure(id, fixedK) {
+  const an = EXERCISES[id].anim, frames = an.frames.map(prep);
+  const svg = document.createElementNS(NS, "svg");
+  svg.setAttribute("viewBox", "0 -24 100 124"); svg.setAttribute("class", "anim");
+  const mk = (tag, cls) => { const e = document.createElementNS(NS, tag); if (cls) e.setAttribute("class", cls); svg.appendChild(e); return e; };
+  const ground = mk("line", "ground"); ground.setAttribute("x1", 4); ground.setAttribute("x2", 96); ground.setAttribute("y1", 88); ground.setAttribute("y2", 88);
+  const propBox = mk("rect", "prop"), wall = mk("line", "prop wall");
+  const farArm = mk("polyline", "armF"), farHand = mk("circle", "handF"), farLeg = mk("polyline", "legF"), farFoot = mk("line", "footF"),
+        torso = mk("line", "tor"), hip = mk("circle", "pelvis"),
+        nearLeg = mk("polyline", "legN"), nearFoot = mk("line", "footN"), neck = mk("line", "neck"),
+        bun = mk("circle", "hair"), head = mk("circle", "head"), nearArm = mk("polyline", "armN"), nearHand = mk("circle", "handN");
+  head.setAttribute("r", 6.5); bun.setAttribute("r", 4.2); hip.setAttribute("r", 6.5);
+  [farHand, nearHand].forEach((h) => h.setAttribute("r", 2.8));
+  const fs = an.mirror ? -1 : 1;
+  const pts = (poly, J) => poly.setAttribute("points", J.map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" "));
+  const setC = (c, p) => { c.setAttribute("cx", p[0]); c.setAttribute("cy", p[1]); };
+  const setFoot = (line, J, isFar) => {
+    const E = J[2], u = unit([E[0] - J[1][0], E[1] - J[1][1]], [0, 1]);
+    let v;
+    if (an.heelLift) v = [fs * 6.5, 85.5 - E[1]];
+    else if (isFar && an.backToePlant) v = [fs * Math.sqrt(Math.max(4, 42.25 - Math.pow(85.5 - E[1], 2))), 85.5 - E[1]];
+    else if (isFar && an.farFootDir) v = an.farFootDir;
+    else {
+      const flat = [fs * 6.5, 0], perp = [u[1] * fs * 6.5, -u[0] * fs * 6.5];
+      const w = Math.max(0, Math.min(1, (E[1] - 80) / 5));
+      v = [perp[0] + (flat[0] - perp[0]) * w, perp[1] + (flat[1] - perp[1]) * w];
+    }
+    line.setAttribute("x1", E[0]); line.setAttribute("y1", E[1]); line.setAttribute("x2", E[0] + v[0]); line.setAttribute("y2", E[1] + v[1]);
+  };
+  const pr = an.prop;
+  if (!pr || pr.type !== "box") propBox.style.display = "none";
+  if (!pr || pr.type !== "wall") wall.style.display = "none";
+  if (pr?.type === "box") { propBox.setAttribute("x", pr.x - pr.w / 2); propBox.setAttribute("y", 88 - pr.h); propBox.setAttribute("width", pr.w); propBox.setAttribute("height", pr.h); }
+  if (pr?.type === "wall") { wall.setAttribute("x1", pr.x); wall.setAttribute("x2", pr.x); wall.setAttribute("y1", 88); wall.setAttribute("y2", 88 - pr.h); }
+  const start = performance.now();
+  const obj = { svg, tick(now) {
+    try {
+      const n = frames.length, k = fixedK ?? Math.max(0, now - start) / 1000 / an.speed;
+      const i = Math.floor(k) % n, u = k - Math.floor(k), f = ease(u);
+      const P0 = frames[(i - 1 + n) % n], A = frames[i], B = frames[(i + 1) % n], P3 = frames[(i + 2) % n];
+      const L = (a, b) => a + (b - a) * f;
+      const S1 = (fn) => n === 2 ? L(fn(A), fn(B)) : hermite(fn(P0), fn(A), fn(B), fn(P3), u);
+      const S2 = (fn) => [S1((x) => fn(x)[0]), S1((x) => fn(x)[1])];
+      const H = S2((x) => x.hip), t = S1((x) => x.t), hd = S1((x) => x.hd);
+      const S = [H[0] + Math.sin(t * RAD) * LEN.torso, H[1] - Math.cos(t * RAD) * LEN.torso];
+      const HD = [S[0] + Math.sin((t + hd) * RAD) * LEN.head, S[1] - Math.cos((t + hd) * RAD) * LEN.head];
+      const lim = (key, root, a, b) => (A[key].ang && B[key].ang)
+        ? fk(root, (n > 2 && P0[key].ang && P3[key].ang) ? S2((x) => x[key].ang) : [L(A[key].ang[0], B[key].ang[0]), L(A[key].ang[1], B[key].ang[1])], a, b)
+        : ik(root, S2((x) => x[key].T), a, b, [L(A[key].pref[0], B[key].pref[0]), L(A[key].pref[1], B[key].pref[1])]);
+      const na = lim("na", S, LEN.ua, LEN.fa), fa = lim("fa", S, LEN.ua, LEN.fa), nl = lim("nl", H, LEN.th, LEN.sh), fl = lim("fl", H, LEN.th, LEN.sh);
+      pts(farArm, fa); pts(farLeg, fl); pts(nearLeg, nl); pts(nearArm, na);
+      setC(farHand, fa[2]); setC(nearHand, na[2]); setC(hip, H); setC(head, HD);
+      setFoot(farFoot, fl, true); setFoot(nearFoot, nl, false);
+      torso.setAttribute("x1", H[0]); torso.setAttribute("y1", H[1]); torso.setAttribute("x2", S[0]); torso.setAttribute("y2", S[1]);
+      neck.setAttribute("x1", S[0]); neck.setAttribute("y1", S[1]); neck.setAttribute("x2", HD[0]); neck.setAttribute("y2", HD[1]);
+      const tr = (t + hd) * RAD, bx = -fs * 5.5, by = -3.5;
+      setC(bun, [HD[0] + bx * Math.cos(tr) - by * Math.sin(tr), HD[1] + bx * Math.sin(tr) + by * Math.cos(tr)]);
+    } catch (e) { /* uma animação com erro não derruba o app */ }
+  } };
+  live.add(obj); obj.tick(performance.now());
+  return obj;
+}
+(function loop(now) { live.forEach((o) => { if (!o.svg.isConnected) live.delete(o); else o.tick(now); }); requestAnimationFrame(loop); })(0);
+
+// ---------- card virável: frente = animação, verso = foto + dica ----------
+function flipCard(id, cls = "", caption = true) {
+  const ex = EXERCISES[id], d = document.createElement("div");
+  d.className = "flip " + cls;
+  const photo = ex.img ? `<div class="photo"><img class="a" src="assets/img/${ex.img}_0.jpg" alt=""><img class="b" src="assets/img/${ex.img}_1.jpg" alt=""></div>` : "";
+  d.innerHTML = `<div class="flip-in">
+    <div class="face front"><div class="cap-wrap"></div>${caption ? `<div class="cap">${ex.name}</div>` : ""}<span class="hint">${ic("rotate")}</span></div>
+    <div class="face rev ${ex.img ? "" : "nophoto"}">${photo}<div class="tip"><b>${ex.name}</b>${ex.equip ? `<em>${ic("chair")} ${ex.equip}</em>` : ""}<p>${ex.tip}</p></div><span class="hint">${ic("rotate")}</span></div></div>`;
+  d.querySelector(".cap-wrap").appendChild(figure(id).svg);
+  d.onclick = (e) => { e.stopPropagation(); d.classList.toggle("flipped"); };
+  return d;
+}
+// miniatura animada simples (lista da home)
+function thumb(id) { const d = document.createElement("div"); d.className = "thumb"; d.appendChild(figure(id).svg); return d; }
+
+// ---------- telas ----------
+let selCat = "todos";
+function home() {
+  curView = "home";
+  const hist = store.get();
+  const week = hist.filter((h) => Date.now() - h.t < 7 * 864e5);
+  const mins = Math.round(week.reduce((a, h) => a + h.sec, 0) / 60);
+  const kcals = week.reduce((a, h) => a + entryKcal(h), 0);
+  const u = window.cloud?.user;
+  const accBtn = u
+    ? `<button class="iconbtn acc-on" id="acc" aria-label="conta">${u.photoURL ? `<img src="${u.photoURL}" alt="">` : (u.displayName || u.email || "u")[0]}</button>`
+    : `<button class="iconbtn" id="acc" aria-label="entrar">${ic("user")}</button>`;
+  $app.innerHTML = `<div class="top"><div class="brand"><div class="logo">${ic("repeat")}</div><div><h1>gira</h1><p class="sub">treinos em circuito, só com o peso do corpo</p></div></div>
+  <div class="top-acts">${accBtn}<button class="iconbtn" id="themes" aria-label="temas">${ic("palette")}</button></div></div>
+  <div class="stats"><div class="stat glass"><b>${week.length}</b><span>na semana</span></div>
+  <div class="stat glass"><b>${mins}</b><span>minutos</span></div><div class="stat glass"><b>${kcals}</b><span>kcal</span></div><div class="stat glass"><b>${hist.length}</b><span>total</span></div></div>
+  <div class="chips" id="chips"></div><h2>treinos</h2><div id="list"></div>`;
+  document.getElementById("acc").onclick = accountSheet;
+  document.getElementById("themes").onclick = themeSheet;
+  const chips = document.getElementById("chips");
+  CATEGORIES.forEach((c) => {
+    const b = document.createElement("button");
+    b.className = "chip" + (c.id === selCat ? " on" : ""); b.innerHTML = `${ic(c.icon)} ${c.name}`;
+    b.onclick = () => { selCat = c.id; home(); }; chips.appendChild(b);
+  });
+  const list = document.getElementById("list");
+  WORKOUTS.filter((w) => selCat === "todos" || w.cat === selCat).forEach((w) => {
+    const c = document.createElement("div"); c.className = "card glass";
+    c.appendChild(thumb(w.ex[0]));
+    const t = document.createElement("div");
+    t.innerHTML = `<h3>${w.title}</h3><p><span>${ic("clock")} ${Math.round(totalSeconds(w) / 60)} min</span><span>${ic("flame")} ~${workoutKcal(w)} kcal</span><span>${ic("list")} ${w.ex.length} ex.</span><span>${ic("dumbbell")} ${w.level}</span></p>${w.equip ? `<p class="eq">${ic("chair")} usa: ${w.equip}</p>` : ""}`;
+    c.appendChild(t);
+    const g = document.createElement("div"); g.className = "go"; g.innerHTML = ic("chevron"); c.appendChild(g);
+    c.onclick = () => detail(w); list.appendChild(c);
+  });
+}
+
+function detail(w) {
+  curView = "detail";
+  const ch = !w.pos;
+  $app.innerHTML = `<button class="back">${ic("back")} voltar</button>
+  <div class="hero" style="--h:${w.hue}"><h1>${w.title}</h1>
+  <p><span>${ic("clock")} ${Math.round(totalSeconds(w) / 60)} min</span><span>${ic("flame")} ~${workoutKcal(w)} kcal</span><span>${ic("repeat")} ${w.rounds} ${w.rounds > 1 ? "voltas" : "volta"}</span><span>${w.work}s / pausa ${w.rest}s</span><span>${ic("dumbbell")} ${w.level}</span></p>
+  ${w.equip ? `<p>${ic("chair")} improvise com: ${w.equip}</p>` : ""}</div>
+  <p class="hintline">${ic("rotate")} toque num card para virar e ver a foto e a dica</p>
+  <div class="grid" id="exs"></div>
+  ${ch ? `<div class="challenge glass"><div class="ch-ic">${ic("flame")}</div><div><small>desafio final</small><h3>prancha · ${challengeSec(w)}s</h3><p>segure até o fim, sem baixar o quadril.</p></div></div>` : ""}
+  <button class="btn">${ic("play")} começar treino</button>`;
+  $app.querySelector(".back").onclick = home;
+  const exs = document.getElementById("exs");
+  w.ex.forEach((id) => exs.appendChild(flipCard(id)));
+  $app.querySelector(".btn").onclick = () => play(w);
+}
+
+// ---------- som / voz ----------
+let actx;
+function beep(f = 880, d = 0.12) {
+  try { actx = actx || new AudioContext(); const o = actx.createOscillator(), g = actx.createGain();
+    o.frequency.value = f; o.connect(g); g.connect(actx.destination); g.gain.value = 0.15; o.start(); o.stop(actx.currentTime + d); } catch (e) {}
+}
+function say(t) { try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = "pt-BR"; speechSynthesis.speak(u); } catch (e) {} }
+
+// ---------- player ----------
+function buildSteps(w) {
+  const nm = (id) => EXERCISES[id].name;
+  const s = [{ type: "prep", dur: 10, id: w.ex[0], title: "prepare-se!", next: nm(w.ex[0]) }];
+  for (let r = 1; r <= w.rounds; r++) w.ex.forEach((id, i) => {
+    s.push({ type: "work", dur: w.work, id, title: nm(id), info: `${w.rounds > 1 ? `volta ${r}/${w.rounds} · ` : ""}exercício ${i + 1}/${w.ex.length}` });
+    const last = i === w.ex.length - 1;
+    if (!last) s.push({ type: "rest", dur: w.rest, id: w.ex[i + 1], title: "pausa", next: nm(w.ex[i + 1]) });
+    else if (r < w.rounds) s.push({ type: "roundrest", dur: w.roundRest, id: w.ex[0], title: "volta " + r + " concluída — descanse", next: nm(w.ex[0]) });
+  });
+  if (!w.pos) {
+    s.push({ type: "rest", dur: 10, id: "plank", title: "respire! agora vem o desafio", next: "prancha" });
+    s.push({ type: "challenge", dur: challengeSec(w), id: "plank", title: "prancha", info: "desafio final" });
+  }
+  return s;
+}
+
+function play(w) {
+  const steps = buildSteps(w);
+  let idx = 0, left = 0, paused = false, last = performance.now(), lastShown = -1, elapsed = 0, wake;
+  let cueQueue = [];
+  const cueCount = {};
+  const nextCue = (id) => {
+    const list = EXERCISES[id]?.cues;
+    if (!list || !list.length) return null;
+    const n = cueCount[id] || 0;
+    cueCount[id] = n + 1;
+    return list[n % list.length];
+  };
+  try { navigator.wakeLock?.request("screen").then((l) => (wake = l)); } catch (e) {}
+  const el = document.createElement("div"); el.id = "player"; document.body.appendChild(el); document.body.style.overflow = "hidden";
+  const total = steps.reduce((a, s) => a + s.dur, 0);
+  const CIRC = 2 * Math.PI * 54;
+  const close = () => { document.body.style.overflow = ""; clearInterval(iv); wake?.release?.(); speechSynthesis?.cancel(); el.remove(); };
+
+  const quit = () => { close(); detail(w); };
+  const finish = () => {
+    clearInterval(iv); wake?.release?.();
+    const sec = Math.round(elapsed), kcal = estimateKcal(w, sec);
+    store.add({ id: w.id, t: Date.now(), sec, kcal });
+    beep(1200, .4); say("treino concluído! parabéns!");
+    el.className = "done-bg"; el.style.background = "";
+    el.innerHTML = `<div class="done"><div class="trophy">${ic("trophy")}</div><h1>${w.pos ? "alongamento concluído!" : "treino concluído!"}</h1><p style="margin-top:6px">${w.title}</p>
+      <div class="big">${fmt(sec)}</div><p>de treino · ~${kcal} kcal</p>
+      ${w.post ? `<button class="btn alt" id="post">${ic("moon")} alongar agora</button>` : ""}
+      <button class="btn" id="home">voltar ao início</button></div>`;
+    el.querySelector("#home").onclick = () => { close(); home(); };
+    if (w.post) el.querySelector("#post").onclick = () => { close(); play(WORKOUTS.find((x) => x.id === w.post)); };
+  };
+  function show() {
+    const s = steps[idx], big = s.type === "work" || s.type === "challenge";
+    el.className = s.type; el.style.background = "";
+    el.innerHTML = `<div class="ptop"><button class="ibtn" id="x">${ic("x")}</button><span>${fmt(elapsed)} / ${fmt(total)}</span><span style="width:44px"></span></div>
+      <div class="bar"><i style="width:${(idx / steps.length) * 100}%"></i></div>
+      <div class="pbody">
+        <div id="stage"></div>
+        <div class="pright">
+          <div class="phead">
+            ${s.type === "challenge" ? `<div class="badge">${ic("flame")} desafio final</div>` : `<div class="label">${big ? s.info : s.title}</div>`}
+            <div class="pname">${big ? s.title : "próximo: " + s.next}</div>
+          </div>
+          <div class="pside">
+            <div class="timer"><svg viewBox="-10 -10 140 140"><circle class="rbg" cx="60" cy="60" r="54"/><circle class="rfg" id="ring" cx="60" cy="60" r="54" stroke-dasharray="${CIRC}" stroke-dashoffset="0"/></svg><div class="big" id="t"></div></div>
+            <div class="pctl"><button class="ibtn" id="prev">${ic("prev")}</button><button class="ibtn main" id="pp">${ic(paused ? "play" : "pause")}</button><button class="ibtn" id="nxt">${ic("next")}</button></div>
+          </div>
+        </div>
+      </div>`;
+    document.getElementById("stage").replaceWith(Object.assign(flipCard(s.id, "stage", false), { id: "stage" }));
+    document.getElementById("x").onclick = quit;
+    document.getElementById("prev").onclick = () => go(Math.max(0, idx - (left < s.dur - 2 ? 0 : 1)));
+    document.getElementById("nxt").onclick = () => go(idx + 1);
+    document.getElementById("pp").onclick = () => { paused = !paused; document.getElementById("pp").innerHTML = ic(paused ? "play" : "pause"); };
+    cueQueue = [];
+    if (big && s.dur >= 20) {
+      const cues = EXERCISES[s.id]?.cues || [];
+      if (s.dur >= 45 && cues.length >= 2) {
+        const c1 = nextCue(s.id), c2 = nextCue(s.id);
+        if (c1) cueQueue.push({ at: Math.round(s.dur * 0.65), text: c1 });
+        if (c2) cueQueue.push({ at: Math.round(s.dur * 0.30), text: c2 });
+      } else {
+        const c1 = nextCue(s.id);
+        if (c1) cueQueue.push({ at: Math.round(s.dur * 0.55), text: c1 });
+      }
+    }
+    lastShown = -1; update();
+    say(s.type === "challenge" ? "desafio final: prancha! segura firme!" : s.type === "work" ? s.title : s.type === "prep" ? "prepare-se. primeiro: " + s.next : "pausa. próximo: " + s.next);
+  }
+  function go(i) { if (i >= steps.length) return finish(); idx = i; left = steps[i].dur; show(); beep(660, .2); }
+  function update() {
+    const c = Math.ceil(left), s = steps[idx];
+    const ring = document.getElementById("ring"); if (ring) ring.setAttribute("stroke-dashoffset", (CIRC * (1 - left / s.dur)).toFixed(1));
+    if (c !== lastShown) { lastShown = c; const t = document.getElementById("t"); if (t) t.textContent = c;
+      if (c <= 3 && c > 0 && !paused) beep(880);
+      if (!paused && c > 5 && cueQueue.length && c <= cueQueue[0].at) say(cueQueue.shift().text);
+    }
+  }
+  const iv = setInterval(() => {
+    const now = performance.now(), dt = (now - last) / 1000; last = now;
+    if (paused) return;
+    left -= dt; elapsed += dt;
+    if (left <= 0) go(idx + 1); else update();
+  }, 100);
+  go(0);
+}
+
+home();
