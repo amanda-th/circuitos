@@ -1,5 +1,4 @@
-# Credenciais e configurações locais do Firebase
-firebase-config.js
+# Configurações locais do CLI e chaves privadas (nunca subir chaves admin/service-account!)
 .firebaserc
 .firebase/
 firebase-debug.log*
