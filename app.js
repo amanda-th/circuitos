@@ -85,13 +85,20 @@ function prep(f) {
   const hip = f.hip;
   const t = f.sh ? Math.atan2(f.sh[0] - hip[0], -(f.sh[1] - hip[1])) / RAD : (f.t || 0);
   const S = [hip[0] + Math.sin(t * RAD) * LEN.torso, hip[1] - Math.cos(t * RAD) * LEN.torso];
-  const arm = (hand, ang, ep) => hand ? ik(S, hand, LEN.ua, LEN.fa, ep || DEF_EP) : fk(S, ang || [0, 0], LEN.ua, LEN.fa);
-  const leg = (foot, ang, kp) => foot ? ik(hip, foot, LEN.th, LEN.sh, kp || DEF_KP) : fk(hip, ang || [0, 0], LEN.th, LEN.sh);
+  const arm = (hand, ang, ep) => hand
+    ? { J: ik(S, hand, LEN.ua, LEN.fa, ep || DEF_EP) }
+    : { J: fk(S, ang || [0, 0], LEN.ua, LEN.fa), ang: ang || [0, 0] };
+  const leg = (foot, ang, kp) => foot
+    ? { J: ik(hip, foot, LEN.th, LEN.sh, kp || DEF_KP) }
+    : { J: fk(hip, ang || [0, 0], LEN.th, LEN.sh), ang: ang || [0, 0] };
   const na = arm(f.hand, f.a, f.ep);
   const fa = f.fhand ? arm(f.fhand, null, f.fep || f.ep) : f.fa ? arm(null, f.fa) : na;
   const nl = leg(f.foot, f.l, f.kp);
   const fl = f.ffoot ? leg(f.ffoot, null, f.fkp || f.kp) : f.fl ? leg(null, f.fl) : nl;
-  const pack = (J, def) => ({ T: J[2], pref: unit([J[1][0] - (J[0][0] + J[2][0]) / 2, J[1][1] - (J[0][1] + J[2][1]) / 2], def) });
+  const pack = (res, def) => {
+    const J = res.J;
+    return { T: J[2], ang: res.ang || null, pref: unit([J[1][0] - (J[0][0] + J[2][0]) / 2, J[1][1] - (J[0][1] + J[2][1]) / 2], def) };
+  };
   return { hip, t, hd: f.hd || 0, na: pack(na, DEF_EP), fa: pack(fa, DEF_EP), nl: pack(nl, DEF_KP), fl: pack(fl, DEF_KP) };
 }
 
@@ -112,9 +119,17 @@ function figure(id, fixedK) {
   const fs = an.mirror ? -1 : 1;
   const pts = (poly, J) => poly.setAttribute("points", J.map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" "));
   const setC = (c, p) => { c.setAttribute("cx", p[0]); c.setAttribute("cy", p[1]); };
-  const setFoot = (line, J) => {
+  const setFoot = (line, J, isFar) => {
     const E = J[2], u = unit([E[0] - J[1][0], E[1] - J[1][1]], [0, 1]);
-    const v = E[1] >= 85 ? [fs * 6.5, 0] : [u[1] * fs * 6.5, -u[0] * fs * 6.5];
+    let v;
+    if (an.heelLift) v = [fs * 6.5, 85.5 - E[1]];
+    else if (isFar && an.backToePlant) v = [fs * Math.sqrt(Math.max(4, 42.25 - Math.pow(85.5 - E[1], 2))), 85.5 - E[1]];
+    else if (isFar && an.farFootDir) v = an.farFootDir;
+    else {
+      const flat = [fs * 6.5, 0], perp = [u[1] * fs * 6.5, -u[0] * fs * 6.5];
+      const w = Math.max(0, Math.min(1, (E[1] - 80) / 5));
+      v = [perp[0] + (flat[0] - perp[0]) * w, perp[1] + (flat[1] - perp[1]) * w];
+    }
     line.setAttribute("x1", E[0]); line.setAttribute("y1", E[1]); line.setAttribute("x2", E[0] + v[0]); line.setAttribute("y2", E[1] + v[1]);
   };
   const pr = an.prop;
@@ -132,11 +147,13 @@ function figure(id, fixedK) {
       const H = L2(A.hip, B.hip), t = L(A.t, B.t), hd = L(A.hd, B.hd);
       const S = [H[0] + Math.sin(t * RAD) * LEN.torso, H[1] - Math.cos(t * RAD) * LEN.torso];
       const HD = [S[0] + Math.sin((t + hd) * RAD) * LEN.head, S[1] - Math.cos((t + hd) * RAD) * LEN.head];
-      const lim = (key, root, a, b) => ik(root, L2(A[key].T, B[key].T), a, b, L2(A[key].pref, B[key].pref));
+      const lim = (key, root, a, b) => (A[key].ang && B[key].ang)
+        ? fk(root, L2(A[key].ang, B[key].ang), a, b)
+        : ik(root, L2(A[key].T, B[key].T), a, b, L2(A[key].pref, B[key].pref));
       const na = lim("na", S, LEN.ua, LEN.fa), fa = lim("fa", S, LEN.ua, LEN.fa), nl = lim("nl", H, LEN.th, LEN.sh), fl = lim("fl", H, LEN.th, LEN.sh);
       pts(farArm, fa); pts(farLeg, fl); pts(nearLeg, nl); pts(nearArm, na);
       setC(farHand, fa[2]); setC(nearHand, na[2]); setC(hip, H); setC(head, HD);
-      setFoot(farFoot, fl); setFoot(nearFoot, nl);
+      setFoot(farFoot, fl, true); setFoot(nearFoot, nl, false);
       torso.setAttribute("x1", H[0]); torso.setAttribute("y1", H[1]); torso.setAttribute("x2", S[0]); torso.setAttribute("y2", S[1]);
       neck.setAttribute("x1", S[0]); neck.setAttribute("y1", S[1]); neck.setAttribute("x2", HD[0]); neck.setAttribute("y2", HD[1]);
       const tr = (t + hd) * RAD, bx = -fs * 5.5, by = -3.5;
@@ -228,7 +245,7 @@ function buildSteps(w) {
     else if (r < w.rounds) s.push({ type: "roundrest", dur: w.roundRest, id: w.ex[0], title: "volta " + r + " concluída — descanse", next: nm(w.ex[0]) });
   });
   if (!w.pos) {
-    s.push({ type: "rest", dur: 15, id: "plank", title: "respire! agora vem o desafio", next: "prancha" });
+    s.push({ type: "rest", dur: 10, id: "plank", title: "respire! agora vem o desafio", next: "prancha" });
     s.push({ type: "challenge", dur: challengeSec(w), id: "plank", title: "prancha", info: "desafio final" });
   }
   return s;
@@ -237,6 +254,15 @@ function buildSteps(w) {
 function play(w) {
   const steps = buildSteps(w);
   let idx = 0, left = 0, paused = false, last = performance.now(), lastShown = -1, elapsed = 0, wake;
+  let cueQueue = [];
+  const cueCount = {};
+  const nextCue = (id) => {
+    const list = EXERCISES[id]?.cues;
+    if (!list || !list.length) return null;
+    const n = cueCount[id] || 0;
+    cueCount[id] = n + 1;
+    return list[n % list.length];
+  };
   try { navigator.wakeLock?.request("screen").then((l) => (wake = l)); } catch (e) {}
   const el = document.createElement("div"); el.id = "player"; document.body.appendChild(el); document.body.style.overflow = "hidden";
   const total = steps.reduce((a, s) => a + s.dur, 0);
@@ -263,13 +289,25 @@ function play(w) {
       ${s.type === "challenge" ? `<div class="badge">${ic("flame")} desafio final</div>` : `<div class="label">${big ? s.info : s.title}</div>`}
       <div class="pname">${big ? s.title : "próximo: " + s.next}</div>
       <div id="stage"></div>
-      <div class="timer"><svg viewBox="0 0 120 120"><circle class="rbg" cx="60" cy="60" r="54"/><circle class="rfg" id="ring" cx="60" cy="60" r="54" stroke-dasharray="${CIRC}" stroke-dashoffset="0"/></svg><div class="big" id="t"></div></div>
+      <div class="timer"><svg viewBox="-10 -10 140 140"><circle class="rbg" cx="60" cy="60" r="54"/><circle class="rfg" id="ring" cx="60" cy="60" r="54" stroke-dasharray="${CIRC}" stroke-dashoffset="0"/></svg><div class="big" id="t"></div></div>
       <div class="pctl"><button class="ibtn" id="prev">${ic("prev")}</button><button class="ibtn main" id="pp">${ic(paused ? "play" : "pause")}</button><button class="ibtn" id="nxt">${ic("next")}</button></div>`;
     document.getElementById("stage").replaceWith(Object.assign(flipCard(s.id, "stage", false), { id: "stage" }));
     document.getElementById("x").onclick = quit;
     document.getElementById("prev").onclick = () => go(Math.max(0, idx - (left < s.dur - 2 ? 0 : 1)));
     document.getElementById("nxt").onclick = () => go(idx + 1);
     document.getElementById("pp").onclick = () => { paused = !paused; document.getElementById("pp").innerHTML = ic(paused ? "play" : "pause"); };
+    cueQueue = [];
+    if (big && s.dur >= 20) {
+      const cues = EXERCISES[s.id]?.cues || [];
+      if (s.dur >= 45 && cues.length >= 2) {
+        const c1 = nextCue(s.id), c2 = nextCue(s.id);
+        if (c1) cueQueue.push({ at: Math.round(s.dur * 0.65), text: c1 });
+        if (c2) cueQueue.push({ at: Math.round(s.dur * 0.30), text: c2 });
+      } else {
+        const c1 = nextCue(s.id);
+        if (c1) cueQueue.push({ at: Math.round(s.dur * 0.55), text: c1 });
+      }
+    }
     lastShown = -1; update();
     say(s.type === "challenge" ? "desafio final: prancha! segura firme!" : s.type === "work" ? s.title : s.type === "prep" ? "prepare-se. primeiro: " + s.next : "pausa. próximo: " + s.next);
   }
@@ -278,7 +316,9 @@ function play(w) {
     const c = Math.ceil(left), s = steps[idx];
     const ring = document.getElementById("ring"); if (ring) ring.setAttribute("stroke-dashoffset", (CIRC * (1 - left / s.dur)).toFixed(1));
     if (c !== lastShown) { lastShown = c; const t = document.getElementById("t"); if (t) t.textContent = c;
-      if (c <= 3 && c > 0 && !paused) beep(880); }
+      if (c <= 3 && c > 0 && !paused) beep(880);
+      if (!paused && c > 5 && cueQueue.length && c <= cueQueue[0].at) say(cueQueue.shift().text);
+    }
   }
   const iv = setInterval(() => {
     const now = performance.now(), dt = (now - last) / 1000; last = now;

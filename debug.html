@@ -5,5 +5,5 @@
 <script>
 const g=document.getElementById("g");
 const only=(location.search.match(/ids=([^&]+)/)||[])[1];
-for(const [id,ex] of Object.entries(EXERCISES)){ if(only&&!only.split(",").includes(id))continue; ex.anim.frames.forEach((_,i)=>{ const c=document.createElement("div");c.className="c";c.appendChild(figure(id,i).svg);c.insertAdjacentHTML("beforeend",`<small>${id} #${i}</small>`);g.appendChild(c);}); }
+for(const [id,ex] of Object.entries(EXERCISES)){ if(only?!only.split(",").includes(id):ex.side)continue; ex.anim.frames.forEach((_,i)=>{ const c=document.createElement("div");c.className="c";c.appendChild(figure(id,i).svg);c.insertAdjacentHTML("beforeend",`<small>${id} #${i}</small>`);g.appendChild(c);}); }
 </script>

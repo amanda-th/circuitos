@@ -141,12 +141,12 @@ svg.anim .wall{stroke-width:3}
 .bar i{display:block;height:100%;border-radius:6px;background:linear-gradient(180deg,#fff,var(--c3));transition:width .3s}
 .label{font:500 13px var(--f-head);letter-spacing:2px;opacity:.9;position:relative}
 .pname{font:600 24px var(--f-head);text-align:center;margin:4px 0 8px;text-shadow:0 2px 6px #0005;position:relative}
-.stage{width:min(66vw,36vh,290px);aspect-ratio:1/1;margin:6px 0}
-.stage .cap{display:none}.stage .cap-wrap{inset:8px}
+.stage{width:min(82vw,44vh,340px);aspect-ratio:1/1;margin:8px 0;flex:none}
+.stage .cap{display:none}.stage .cap-wrap{inset:2px}
 .stage .rev .photo{height:52%}.stage .rev .photo+.tip{top:52%}
-.timer{position:relative;width:150px;height:150px;display:grid;place-items:center;margin-top:2px;flex:none}
-.timer svg{position:absolute;inset:0;transform:rotate(-90deg)}
-.timer circle{fill:none;stroke-width:7}.rbg{stroke:#0003}.rfg{stroke:#fff;stroke-linecap:round;filter:drop-shadow(0 0 6px #fff9)}
+.timer{position:relative;width:146px;height:146px;display:grid;place-items:center;margin-top:4px;flex:none;border-radius:50%}
+.timer svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg);overflow:visible}
+.timer circle{fill:none;stroke-width:6.5}.rbg{stroke:#fff3}.rfg{stroke:#fff;stroke-linecap:round;filter:drop-shadow(0 0 6px #fff8)}
 .big{font:600 64px var(--f-head);line-height:1.1;font-variant-numeric:tabular-nums;text-shadow:0 4px 0 #0003,0 0 24px #fff6;position:relative}
 .pctl{display:flex;gap:20px;margin-top:auto;padding:10px 0 18px;position:relative;align-items:center}
 .pctl .ibtn{width:62px;height:62px;font-size:24px}
@@ -155,7 +155,7 @@ svg.anim .wall{stroke-width:3}
   background:linear-gradient(180deg,#fff3c4,#ffd37a);box-shadow:0 3px 10px #0006,inset 0 1px 2px #fff}
 .done{text-align:center;padding-top:50px;position:relative;width:100%;max-width:420px}.done .big{font-size:76px}
 .done .trophy{font-size:80px;color:#ffe27a;filter:drop-shadow(0 4px 6px #0005)}
-@media (max-height:700px){.stage{width:min(50vw,210px)}.timer{width:110px;height:110px}.big{font-size:46px}}
+@media (max-height:700px){.stage{width:min(72vw,40vh,260px)}.timer{width:118px;height:118px}.big{font-size:48px}.pctl{padding:6px 0 12px}}
 
 /* seletor de temas */
 .sheet-bg{position:fixed;inset:0;z-index:30;background:#0006;display:flex;align-items:flex-end;justify-content:center;animation:fade .2s}
