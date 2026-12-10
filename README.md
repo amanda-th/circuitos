@@ -15,7 +15,7 @@ Aplicativo web leve de treinos em circuito só com o peso do corpo (ou improvisa
       <br /><sub><b>Computador</b> — grade estilo catálogo e estatísticas em largura total</sub>
     </td>
     <td align="center" width="32%">
-      <img src="assets/readme/home-mobile.jpg" alt="Tela inicial no celular" />
+      <img src="assets/readme/home-mobile.jpeg" alt="Tela inicial no celular" />
       <br /><sub><b>Celular</b> — layout compacto pensado para uso com uma mão</sub>
     </td>
   </tr>
@@ -44,7 +44,7 @@ Todas as animações dos exercícios são geradas em tempo real em SVG (cinemát
   </tr>
   <tr>
     <td align="center" width="50%">
-      <img src="assets/readme/player-dica.jpg" alt="Card virado mostrando dica durante o treino" />
+      <img src="assets/readme/player-dica.png" alt="Card virado mostrando dica durante o treino" />
       <br /><sub><b>Card virável no player</b> — toque para ver a dica e foto de referência a qualquer momento</sub>
     </td>
     <td align="center" width="50%">
