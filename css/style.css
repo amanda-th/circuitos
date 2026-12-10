@@ -14,7 +14,12 @@
   --f-head:"Exo 2","Trebuchet MS","Segoe UI",sans-serif;
   --f-body:"Open Sans","Segoe UI","Trebuchet MS",system-ui,sans-serif;
 }
-*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--c1) 60%,transparent) transparent}
+::-webkit-scrollbar{width:9px;height:9px}
+::-webkit-scrollbar-track{background:transparent;margin:14px 0}
+::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--c1) 55%,transparent);border-radius:99px;border:2px solid transparent;background-clip:content-box}
+::-webkit-scrollbar-thumb:hover{background:var(--c1);border:2px solid transparent;background-clip:content-box}
+::-webkit-scrollbar-button{display:none}
 body{color:var(--c5);font-family:var(--f-body);font-weight:600;min-height:100vh;text-transform:lowercase;
   background:radial-gradient(ellipse at 20% 0,#fff8 0,#fff0 40%),linear-gradient(180deg,var(--c1) 0,color-mix(in srgb,var(--c1) 45%,var(--c3)) 38%,var(--c3) 75%,var(--bg2) 100%) fixed}
 button{text-transform:lowercase;font-family:var(--f-head)}
@@ -196,7 +201,7 @@ svg.anim .wall{stroke-width:3}
 .acc-box .sync-ok{display:inline-block;margin-top:2px;font-style:normal;font-size:11px;color:var(--c2);font-weight:800}
 .acc-sum{font-size:13px;text-align:center;opacity:.85;margin-bottom:4px}
 /* configurações */
-.cfg-sheet{max-height:88vh;overflow-y:auto}
+.cfg-sheet{max-height:88vh;overflow-y:auto;overflow-x:hidden}
 .cfg-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
 .cfg-top h2{margin:0}
 .cfg-x{width:34px;height:34px;padding:0;border-radius:50%;border:1px solid #fff;background:#ffffffaa;color:var(--c5);display:grid;place-items:center;cursor:pointer;font-size:16px}
