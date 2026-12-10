@@ -9,7 +9,7 @@ const store = {
   },
 };
 const entryKcal = (h) => {
-  if (typeof h.kcal === "number") return h.kcal;
+  if (typeof h.kcal === "number" && h.kcal > 0) return h.kcal;
   const w = WORKOUTS.find((x) => x.id === h.id);
   return w ? estimateKcal(w, h.sec || totalSeconds(w)) : Math.round((h.sec || 0) / 60 * 6);
 };
@@ -30,18 +30,117 @@ const THEMES = [
   { id: "chiclete", name: "chiclete", colors: ["#2274a5", "#f75c03", "#f1c40f", "#d90368", "#00cc66"] },
 ];
 const setTheme = (id) => { document.documentElement.dataset.theme = id; localStorage.setItem("theme", id); };
-function themeSheet() {
-  const cur = document.documentElement.dataset.theme || "lagoa";
+const WORK_OPTS = [0, 25, 30, 35, 40, 45, 50, 60];
+const REST_OPTS = [5, 10, 15, 20, 30];
+
+function settingsSheet() {
+  let savedTheme = document.documentElement.dataset.theme || "lagoa";
+  let confirmDel = false;
+  const c = window.cloud || { configured: false, user: null };
   const bg = document.createElement("div"); bg.className = "sheet-bg";
-  bg.innerHTML = `<div class="sheet"><h2>${ic("palette")} temas</h2></div>`;
-  const sheet = bg.firstChild;
-  THEMES.forEach((t) => {
-    const b = document.createElement("button"); b.className = "theme" + (t.id === cur ? " on" : "");
-    b.innerHTML = `${t.name}<span class="sw">${t.colors.map((c) => `<i style="background:${c}"></i>`).join("")}</span>`;
-    b.onclick = () => { setTheme(t.id); bg.remove(); };
-    sheet.appendChild(b);
-  });
-  bg.onclick = (e) => { if (e.target === bg) bg.remove(); };
+
+  const close = () => {
+    document.documentElement.dataset.theme = savedTheme;
+    bg.remove();
+    if (curView === "home") home();
+  };
+
+  const render = () => {
+    const p = getPrefs(), u = c.user;
+    bg.innerHTML = `<div class="sheet cfg-sheet">
+      <div class="cfg-top"><h2>${ic("settings")} configurações</h2><button class="cfg-x" id="cfgx" aria-label="fechar">${ic("x")}</button></div>
+      <div class="cfg-sec">
+        <h3>${ic("palette")} tema <small>(toque ou passe o mouse para visualizar)</small></h3>
+        <div class="cfg-themes" id="cthemes"></div>
+      </div>
+      <div class="cfg-sec">
+        <h3>${ic("clock")} tempo fixo nos circuitos</h3>
+        <label class="cfg-lbl">exercício</label>
+        <div class="cfg-pills" id="cwork"></div>
+        <label class="cfg-lbl">pausa</label>
+        <div class="cfg-pills" id="crest"></div>
+      </div>
+      <div class="cfg-sec">
+        <h3>${ic("user")} conta</h3>
+        <div id="cacc"></div>
+      </div>
+    </div>`;
+
+    bg.querySelector("#cfgx").onclick = close;
+
+    const thBox = bg.querySelector("#cthemes");
+    THEMES.forEach((t) => {
+      const b = document.createElement("button");
+      b.className = "theme" + (t.id === savedTheme ? " on" : "");
+      b.innerHTML = `${t.name}<span class="sw">${t.colors.map((col) => `<i style="background:${col}"></i>`).join("")}</span>`;
+      b.onmouseenter = () => { document.documentElement.dataset.theme = t.id; };
+      b.onmouseleave = () => { document.documentElement.dataset.theme = savedTheme; };
+      b.onclick = () => {
+        savedTheme = t.id;
+        setTheme(t.id);
+        thBox.querySelectorAll(".theme").forEach((x) => x.classList.remove("on"));
+        b.classList.add("on");
+      };
+      thBox.appendChild(b);
+    });
+
+    const wBox = bg.querySelector("#cwork");
+    WORK_OPTS.forEach((v) => {
+      const b = document.createElement("button");
+      b.className = "cfg-pill" + (p.work === v ? " on" : "");
+      b.textContent = v === 0 ? "padrão" : v + "s";
+      b.onclick = () => { setPrefs({ work: v }); render(); };
+      wBox.appendChild(b);
+    });
+
+    const rBox = bg.querySelector("#crest");
+    REST_OPTS.forEach((v) => {
+      const b = document.createElement("button");
+      b.className = "cfg-pill" + (p.rest === v ? " on" : "");
+      b.textContent = v + "s";
+      b.onclick = () => { setPrefs({ rest: v }); render(); };
+      rBox.appendChild(b);
+    });
+
+    const accBox = bg.querySelector("#cacc");
+    if (u) {
+      accBox.innerHTML = `<div class="acc-box">
+          <div class="acc-av">${u.photoURL ? `<img src="${u.photoURL}" alt="">` : (u.displayName || u.email || "?")[0]}</div>
+          <div><b>${u.displayName || "atleta"}</b><span>${u.email || ""}</span></div>
+        </div>
+        <p class="acc-err" id="cerr"></p>
+        <div class="cfg-btns">
+          <button class="btn alt sm" id="cout">sair da conta</button>
+          <button class="btn danger sm" id="cdel">${confirmDel ? "confirmar exclusão" : "excluir conta"}</button>
+        </div>`;
+      accBox.querySelector("#cout").onclick = async () => { await c.logout(); close(); };
+      accBox.querySelector("#cdel").onclick = async () => {
+        const errEl = accBox.querySelector("#cerr");
+        if (!confirmDel) {
+          confirmDel = true;
+          errEl.textContent = "isso apaga sua conta e seu histórico da nuvem. clique de novo para confirmar.";
+          accBox.querySelector("#cdel").textContent = "confirmar exclusão";
+          return;
+        }
+        try {
+          await c.deleteAccount();
+          localStorage.removeItem("history");
+          close();
+        } catch (e) {
+          confirmDel = false;
+          accBox.querySelector("#cdel").textContent = "excluir conta";
+          errEl.textContent = e?.code === "auth/requires-recent-login"
+            ? "por segurança, saia e entre novamente antes de excluir a conta."
+            : (e?.message || "não foi possível excluir a conta.");
+        }
+      };
+    } else {
+      accBox.innerHTML = `<button class="btn alt sm" id="clogin">${ic("user")} entrar ou criar conta</button>`;
+      accBox.querySelector("#clogin").onclick = () => { close(); accountSheet(); };
+    }
+  };
+  render();
+  bg.onclick = (e) => { if (e.target === bg) close(); };
   document.body.appendChild(bg);
 }
 
@@ -141,6 +240,7 @@ const ICONS = {
   rotate: '<path d="M20.5 12a8.5 8.5 0 1 1-2.5-6l2.5-2.5V10h-6.5l2.3-2.3A6 6 0 1 0 18 12z" fill="currentColor"/>',
   chair: '<rect x="5" y="3" width="3.2" height="18" rx="1.4" fill="currentColor"/><rect x="5" y="11.5" width="14" height="3.2" rx="1.4" fill="currentColor"/><rect x="15.8" y="12.5" width="3.2" height="8.5" rx="1.4" fill="currentColor"/><rect x="5" y="6" width="9" height="3" rx="1.4" fill="currentColor"/>',
   palette: '<path fill="currentColor" fill-rule="evenodd" d="M12 2.2C6.5 2.2 2.2 6.5 2.2 12s4.3 9.8 9.8 9.8c1.1 0 1.9-.8 1.9-1.8 0-.5-.2-.9-.5-1.2-.3-.3-.4-.7-.4-1.1 0-.9.8-1.7 1.7-1.7h2c3 0 5.3-2.3 5.3-5.2 0-4.9-4.5-8.6-10-8.6zM7.5 10a1.5 1.5 0 1 0 0 3 1.5 1.5 0 1 0 0-3zm2.3-4a1.5 1.5 0 1 0 0 3 1.5 1.5 0 1 0 0-3zm4.7 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 1 0 0-3zm2.7 3.7a1.5 1.5 0 1 0 0 3 1.5 1.5 0 1 0 0-3z"/>',
+  settings: '<path fill="currentColor" fill-rule="evenodd" d="M10.4 2.2h3.2l.6 2.3a7.8 7.8 0 0 1 1.9.8l2-1.2 2.3 2.3-1.2 2a7.8 7.8 0 0 1 .8 1.9l2.3.6v3.2l-2.3.6a7.8 7.8 0 0 1-.8 1.9l1.2 2-2.3 2.3-2-1.2a7.8 7.8 0 0 1-1.9.8l-.6 2.3h-3.2l-.6-2.3a7.8 7.8 0 0 1-1.9-.8l-2 1.2-2.3-2.3 1.2-2a7.8 7.8 0 0 1-.8-1.9l-2.3-.6v-3.2l2.3-.6a7.8 7.8 0 0 1 .8-1.9l-1.2-2 2.3-2.3 2 1.2a7.8 7.8 0 0 1 1.9-.8zM12 8.4a3.6 3.6 0 1 0 0 7.2 3.6 3.6 0 1 0 0-7.2z"/>',
 };
 const ic = (n) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>`;
 
@@ -288,18 +388,19 @@ function home() {
     ? `<button class="iconbtn acc-on" id="acc" aria-label="conta">${u.photoURL ? `<img src="${u.photoURL}" alt="">` : (u.displayName || u.email || "u")[0]}</button>`
     : `<button class="iconbtn" id="acc" aria-label="entrar">${ic("user")}</button>`;
   $app.innerHTML = `<div class="top"><div class="brand"><div class="logo">${ic("repeat")}</div><div><h1>gira</h1><p class="sub">treinos em circuito, só com o peso do corpo</p></div></div>
-  <div class="top-acts">${accBtn}<button class="iconbtn" id="themes" aria-label="temas">${ic("palette")}</button></div></div>
+  <div class="top-acts">${accBtn}<button class="iconbtn" id="cfg" aria-label="configurações">${ic("settings")}</button></div></div>
   <div class="stats"><div class="stat glass"><b>${week.length}</b><span>na semana</span></div>
   <div class="stat glass"><b>${mins}</b><span>minutos</span></div><div class="stat glass"><b>${kcals}</b><span>kcal</span></div><div class="stat glass"><b>${hist.length}</b><span>total</span></div></div>
   <div class="chips" id="chips"></div><h2>treinos</h2><div id="list"></div>`;
   document.getElementById("acc").onclick = accountSheet;
-  document.getElementById("themes").onclick = themeSheet;
+  document.getElementById("cfg").onclick = settingsSheet;
   const chips = document.getElementById("chips");
   CATEGORIES.forEach((c) => {
     const b = document.createElement("button");
     b.className = "chip" + (c.id === selCat ? " on" : ""); b.innerHTML = `${ic(c.icon)} ${c.name}`;
     b.onclick = () => { selCat = c.id; home(); }; chips.appendChild(b);
   });
+  chips.querySelector(".on")?.scrollIntoView({ behavior: "instant", inline: "center", block: "nearest" });
   const list = document.getElementById("list");
   WORKOUTS.filter((w) => selCat === "todos" || w.cat === selCat).forEach((w) => {
     const c = document.createElement("div"); c.className = "card glass";
@@ -317,7 +418,7 @@ function detail(w) {
   const ch = !w.pos;
   $app.innerHTML = `<button class="back">${ic("back")} voltar</button>
   <div class="hero" style="--h:${w.hue}"><h1>${w.title}</h1>
-  <p><span>${ic("clock")} ${Math.round(totalSeconds(w) / 60)} min</span><span>${ic("flame")} ~${workoutKcal(w)} kcal</span><span>${ic("repeat")} ${w.rounds} ${w.rounds > 1 ? "voltas" : "volta"}</span><span>${w.work}s / pausa ${w.rest}s</span><span>${ic("dumbbell")} ${w.level}</span></p>
+  <p><span>${ic("clock")} ${Math.round(totalSeconds(w) / 60)} min</span><span>${ic("flame")} ~${workoutKcal(w)} kcal</span><span>${ic("repeat")} ${w.rounds} ${w.rounds > 1 ? "voltas" : "volta"}</span><span>${effWork(w)}s / pausa ${effRest(w)}s</span><span>${ic("dumbbell")} ${w.level}</span></p>
   ${w.equip ? `<p>${ic("chair")} improvise com: ${w.equip}</p>` : ""}</div>
   <p class="hintline">${ic("rotate")} toque num card para virar e ver a foto e a dica</p>
   <div class="grid" id="exs"></div>
@@ -340,15 +441,16 @@ function say(t) { try { speechSynthesis.cancel(); const u = new SpeechSynthesisU
 // ---------- player ----------
 function buildSteps(w) {
   const nm = (id) => EXERCISES[id].name;
+  const wk = effWork(w), rs = effRest(w), rr = effRoundRest(w);
   const s = [{ type: "prep", dur: 10, id: w.ex[0], title: "prepare-se!", next: nm(w.ex[0]) }];
   for (let r = 1; r <= w.rounds; r++) w.ex.forEach((id, i) => {
-    s.push({ type: "work", dur: w.work, id, title: nm(id), info: `${w.rounds > 1 ? `volta ${r}/${w.rounds} · ` : ""}exercício ${i + 1}/${w.ex.length}` });
+    s.push({ type: "work", dur: wk, id, title: nm(id), info: `${w.rounds > 1 ? `volta ${r}/${w.rounds} · ` : ""}exercício ${i + 1}/${w.ex.length}` });
     const last = i === w.ex.length - 1;
-    if (!last) s.push({ type: "rest", dur: w.rest, id: w.ex[i + 1], title: "pausa", next: nm(w.ex[i + 1]) });
-    else if (r < w.rounds) s.push({ type: "roundrest", dur: w.roundRest, id: w.ex[0], title: "volta " + r + " concluída — descanse", next: nm(w.ex[0]) });
+    if (!last) s.push({ type: "rest", dur: rs, id: w.ex[i + 1], title: "pausa", next: nm(w.ex[i + 1]) });
+    else if (r < w.rounds) s.push({ type: "roundrest", dur: rr, id: w.ex[0], title: "volta " + r + " concluída — descanse", next: nm(w.ex[0]) });
   });
   if (!w.pos) {
-    s.push({ type: "rest", dur: 10, id: "plank", title: "respire! agora vem o desafio", next: "prancha" });
+    s.push({ type: "rest", dur: rs, id: "plank", title: "respire! agora vem o desafio", next: "prancha" });
     s.push({ type: "challenge", dur: challengeSec(w), id: "plank", title: "prancha", info: "desafio final" });
   }
   return s;

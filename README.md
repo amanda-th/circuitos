@@ -2,7 +2,7 @@
 
 Aplicativo web leve de treinos em circuito só com o peso do corpo (ou improvisando com cadeira, livro e parede), com estética **Frutiger Aero / Web 2.0** e layout responsivo para celular e computador.
 
-**[Acessar o aplicativo ao vivo → https://amanda-th.github.io/circuitos/](https://amanda-th.github.io/circuitos/)**
+**[Acessar o aplicativo ao vivo → https://amanda-th.github.io/gira-circuitos/](https://amanda-th.github.io/gira-circuitos/)**
 
 ---
 

@@ -13,6 +13,7 @@ const api = {
   async loginEmail() { throw new Error("firebase não configurado"); },
   async signupEmail() { throw new Error("firebase não configurado"); },
   async logout() {},
+  async deleteAccount() {},
   async saveSession() {},
   async syncHistory(local) { return local; },
 };
@@ -45,6 +46,15 @@ if (configured) {
         return cred;
       };
       api.logout = () => authMod.signOut(auth);
+      api.deleteAccount = async () => {
+        const u = auth.currentUser;
+        if (!u) return;
+        const snap = await fsMod.getDocs(colRef(u.uid));
+        await Promise.all(snap.docs.map((d) => fsMod.deleteDoc(d.ref)));
+        await authMod.deleteUser(u);
+        api.user = null;
+        api.emit();
+      };
 
       api.saveSession = async (entry) => {
         if (!auth.currentUser) return;

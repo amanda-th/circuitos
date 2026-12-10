@@ -60,13 +60,24 @@ const WORKOUTS = [
     ex: ["reach","chest","cobra","childs"] },
 ];
 
+// Preferências salvas do usuário (0 = usar padrão do treino)
+const getPrefs = () => {
+  try { return Object.assign({ work: 0, rest: 10 }, JSON.parse(localStorage.getItem("prefs") || "{}")); }
+  catch (e) { return { work: 0, rest: 10 }; }
+};
+const setPrefs = (p) => localStorage.setItem("prefs", JSON.stringify(Object.assign(getPrefs(), p)));
+const effWork = (w) => { const p = getPrefs(); return (!w.pos && p.work > 0) ? p.work : w.work; };
+const effRest = (w) => { const p = getPrefs(); return !w.pos ? (p.rest > 0 ? p.rest : w.rest) : w.rest; };
+const effRoundRest = (w) => !w.pos ? effRest(w) : w.roundRest;
+
 // desafio final de cada treino: prancha
 const challengeSec = (w) => ({ "iniciante": 30, "intermediário": 45, "avançado": 60 }[w.level] || 30);
 
 const totalSeconds = (w) => {
-  const perRound = w.ex.length * w.work + (w.ex.length - 1) * w.rest;
-  let t = 10 + w.rounds * perRound + (w.rounds - 1) * w.roundRest;
-  if (!w.pos) t += 10 + challengeSec(w);
+  const wk = effWork(w), rs = effRest(w), rr = effRoundRest(w);
+  const perRound = w.ex.length * wk + (w.ex.length - 1) * rs;
+  let t = 10 + w.rounds * perRound + (w.rounds - 1) * rr;
+  if (!w.pos) t += rs + challengeSec(w);
   return t;
 };
 
@@ -82,7 +93,7 @@ const KCAL_RATE = {
   abs: { iniciante: 5.0, intermediário: 6.2, avançado: 7.4 },
 };
 const workoutKcal = (w) => {
-  const activeSec = w.rounds * w.ex.length * w.work + (w.pos ? 0 : challengeSec(w));
+  const activeSec = w.rounds * w.ex.length * effWork(w) + (w.pos ? 0 : challengeSec(w));
   const restSec = Math.max(0, totalSeconds(w) - activeSec);
   const rate = KCAL_RATE[w.cat]?.[w.level] || 6.5;
   return Math.round((activeSec / 60) * rate + (restSec / 60) * 2.0);
