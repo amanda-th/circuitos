@@ -32,10 +32,18 @@ const THEMES = [
 const setTheme = (id) => { document.documentElement.dataset.theme = id; localStorage.setItem("theme", id); };
 const WORK_OPTS = [0, 25, 30, 35, 40, 45, 50, 60];
 const REST_OPTS = [5, 10, 15, 20, 30];
+const VOICE_OPTS = [
+  { id: "auto", label: "padrão" },
+  { id: "f1", label: "feminina 1" },
+  { id: "m1", label: "masculina 1" },
+  { id: "f2", label: "feminina 2" },
+  { id: "m2", label: "masculina 2" },
+];
 
 function settingsSheet() {
   let savedTheme = document.documentElement.dataset.theme || "lagoa";
   let confirmDel = false;
+  let showDetails = false;
   const c = window.cloud || { configured: false, user: null };
   const bg = document.createElement("div"); bg.className = "sheet-bg";
 
@@ -45,101 +53,206 @@ function settingsSheet() {
     if (curView === "home") home();
   };
 
-  const render = () => {
-    const p = getPrefs(), u = c.user;
-    bg.innerHTML = `<div class="sheet cfg-sheet">
-      <div class="cfg-top"><h2>${ic("settings")} configurações</h2><button class="cfg-x" id="cfgx" aria-label="fechar">${ic("x")}</button></div>
-      <div class="cfg-sec">
-        <h3>${ic("palette")} tema <small>(toque ou passe o mouse para visualizar)</small></h3>
-        <div class="cfg-themes" id="cthemes"></div>
-      </div>
-      <div class="cfg-sec">
-        <h3>${ic("clock")} tempo fixo nos circuitos</h3>
-        <label class="cfg-lbl">exercício</label>
-        <div class="cfg-pills" id="cwork"></div>
-        <label class="cfg-lbl">pausa</label>
-        <div class="cfg-pills" id="crest"></div>
-      </div>
-      <div class="cfg-sec">
-        <h3>${ic("user")} conta</h3>
-        <div id="cacc"></div>
-      </div>
-    </div>`;
+  const p = getPrefs(), u = c.user;
+  bg.innerHTML = `<div class="sheet cfg-sheet">
+    <div class="cfg-top"><h2>${ic("settings")} configurações</h2><button class="cfg-x" id="cfgx" aria-label="fechar">${ic("x")}</button></div>
+    <div class="cfg-sec">
+      <h3>${ic("palette")} tema <small>(toque ou passe o mouse para visualizar)</small></h3>
+      <div class="cfg-themes" id="cthemes"></div>
+    </div>
+    <div class="cfg-sec">
+      <h3>${ic("clock")} tempo fixo nos circuitos</h3>
+      <label class="cfg-lbl">exercício</label>
+      <div class="cfg-pills" id="cwork"></div>
+      <label class="cfg-lbl">pausa</label>
+      <div class="cfg-pills" id="crest"></div>
+      <button class="cfg-more" id="cmore" type="button">mais detalhes (por categoria) ▾</button>
+      <div class="cfg-cats" id="ccats" style="display:none"></div>
+      <label class="cfg-toggle">
+        <span>dicas por voz durante o treino</span>
+        <input type="checkbox" id="ccues" ${p.cues !== false ? "checked" : ""}>
+        <i></i>
+      </label>
+      <label class="cfg-lbl">voz da narração <small>(toque para ouvir)</small></label>
+      <div class="cfg-pills" id="cvoice"></div>
+    </div>
+    <div class="cfg-sec">
+      <h3>${ic("dumbbell")} ainda não consigo fazer <small>(troca por progressões)</small></h3>
+      <div class="cfg-pills" id="cskip"></div>
+      <p class="cfg-hint" id="cskiphint"></p>
+    </div>
+    <div class="cfg-sec">
+      <h3>${ic("user")} conta</h3>
+      <div id="cacc"></div>
+    </div>
+  </div>`;
 
-    bg.querySelector("#cfgx").onclick = close;
+  bg.querySelector("#cfgx").onclick = close;
 
-    const thBox = bg.querySelector("#cthemes");
-    THEMES.forEach((t) => {
-      const b = document.createElement("button");
-      b.className = "theme" + (t.id === savedTheme ? " on" : "");
-      b.innerHTML = `${t.name}<span class="sw">${t.colors.map((col) => `<i style="background:${col}"></i>`).join("")}</span>`;
-      b.onmouseenter = () => { document.documentElement.dataset.theme = t.id; };
-      b.onmouseleave = () => { document.documentElement.dataset.theme = savedTheme; };
-      b.onclick = () => {
-        savedTheme = t.id;
-        setTheme(t.id);
-        thBox.querySelectorAll(".theme").forEach((x) => x.classList.remove("on"));
-        b.classList.add("on");
-      };
-      thBox.appendChild(b);
-    });
+  const thBox = bg.querySelector("#cthemes");
+  THEMES.forEach((t) => {
+    const b = document.createElement("button");
+    b.className = "theme" + (t.id === savedTheme ? " on" : "");
+    b.innerHTML = `${t.name}<span class="sw">${t.colors.map((col) => `<i style="background:${col}"></i>`).join("")}</span>`;
+    b.onmouseenter = () => { document.documentElement.dataset.theme = t.id; };
+    b.onmouseleave = () => { document.documentElement.dataset.theme = savedTheme; };
+    b.onclick = () => {
+      savedTheme = t.id;
+      setTheme(t.id);
+      thBox.querySelectorAll(".theme").forEach((x) => x.classList.remove("on"));
+      b.classList.add("on");
+    };
+    thBox.appendChild(b);
+  });
 
-    const wBox = bg.querySelector("#cwork");
-    WORK_OPTS.forEach((v) => {
-      const b = document.createElement("button");
-      b.className = "cfg-pill" + (p.work === v ? " on" : "");
-      b.textContent = v === 0 ? "padrão" : v + "s";
-      b.onclick = () => { setPrefs({ work: v }); render(); };
-      wBox.appendChild(b);
-    });
-
-    const rBox = bg.querySelector("#crest");
-    REST_OPTS.forEach((v) => {
-      const b = document.createElement("button");
-      b.className = "cfg-pill" + (p.rest === v ? " on" : "");
-      b.textContent = v + "s";
-      b.onclick = () => { setPrefs({ rest: v }); render(); };
-      rBox.appendChild(b);
-    });
-
-    const accBox = bg.querySelector("#cacc");
-    if (u) {
-      accBox.innerHTML = `<div class="acc-box">
-          <div class="acc-av">${u.photoURL ? `<img src="${u.photoURL}" alt="">` : (u.displayName || u.email || "?")[0]}</div>
-          <div><b>${u.displayName || "atleta"}</b><span>${u.email || ""}</span></div>
-        </div>
-        <p class="acc-err" id="cerr"></p>
-        <div class="cfg-btns">
-          <button class="btn alt sm" id="cout">sair da conta</button>
-          <button class="btn danger sm" id="cdel">${confirmDel ? "confirmar exclusão" : "excluir conta"}</button>
-        </div>`;
-      accBox.querySelector("#cout").onclick = async () => { await c.logout(); close(); };
-      accBox.querySelector("#cdel").onclick = async () => {
-        const errEl = accBox.querySelector("#cerr");
-        if (!confirmDel) {
-          confirmDel = true;
-          errEl.textContent = "isso apaga sua conta e seu histórico da nuvem. clique de novo para confirmar.";
-          accBox.querySelector("#cdel").textContent = "confirmar exclusão";
-          return;
-        }
-        try {
-          await c.deleteAccount();
-          localStorage.removeItem("history");
-          close();
-        } catch (e) {
-          confirmDel = false;
-          accBox.querySelector("#cdel").textContent = "excluir conta";
-          errEl.textContent = e?.code === "auth/requires-recent-login"
-            ? "por segurança, saia e entre novamente antes de excluir a conta."
-            : (e?.message || "não foi possível excluir a conta.");
-        }
-      };
-    } else {
-      accBox.innerHTML = `<button class="btn alt sm" id="clogin">${ic("user")} entrar ou criar conta</button>`;
-      accBox.querySelector("#clogin").onclick = () => { close(); accountSheet(); };
-    }
+  const isCircCat = (id) => id !== "pre" && id !== "pos";
+  const clearCircCat = (field) => {
+    const cur = getPrefs(), next = Object.assign({}, cur.byCat);
+    Object.keys(next).forEach((k) => { if (isCircCat(k) && next[k]) next[k] = Object.assign({}, next[k], { [field]: 0 }); });
+    return next;
   };
-  render();
+
+  const wBox = bg.querySelector("#cwork");
+  const rBox = bg.querySelector("#crest");
+  const catBox = bg.querySelector("#ccats");
+  const mkOpts = (vals, zeroLbl) => vals.map((v) => `<option value="${v}">${v === 0 ? zeroLbl : v + "s"}</option>`).join("");
+
+  catBox.innerHTML = `<div class="cfg-cat-hd"><span>categoria</span><span>exercício</span><span>pausa</span></div>`;
+  CATEGORIES.filter((cat) => cat.id !== "todos").forEach((cat) => {
+    const circ = isCircCat(cat.id);
+    const wOpts = circ ? WORK_OPTS : WORK_OPTS.slice(1);
+    const row = document.createElement("div");
+    row.className = "cfg-cat-row";
+    row.innerHTML = `<span>${ic(cat.icon)} ${cat.name}</span>
+      <select data-cat="${cat.id}" data-f="work">${mkOpts(wOpts, "padrão")}</select>
+      <select data-cat="${cat.id}" data-f="rest">${mkOpts(REST_OPTS, "padrão")}</select>`;
+    row.querySelectorAll("select").forEach((sel) => {
+      sel.onchange = () => setCatPref(sel.dataset.cat, sel.dataset.f, Number(sel.value));
+    });
+    catBox.appendChild(row);
+  });
+  const rst = document.createElement("button");
+  rst.className = "acc-sw";
+  rst.textContent = "restaurar padrões por categoria";
+  rst.onclick = () => { setPrefs({ byCat: {} }); syncTimings(); };
+  catBox.appendChild(rst);
+
+  const syncTimings = () => {
+    const cur = getPrefs();
+    wBox.querySelectorAll(".cfg-pill").forEach((b) => b.classList.toggle("on", Number(b.dataset.v) === cur.work));
+    rBox.querySelectorAll(".cfg-pill").forEach((b) => b.classList.toggle("on", Number(b.dataset.v) === cur.rest));
+    catBox.querySelectorAll("select").forEach((sel) => {
+      const id = sel.dataset.cat, f = sel.dataset.f, cp = cur.byCat?.[id] || { work: 0, rest: 0 };
+      const circ = isCircCat(id);
+      const val = f === "work"
+        ? (cp.work > 0 ? cp.work : (circ ? (cur.work || 0) : (id === "pre" ? 35 : 30)))
+        : (cp.rest > 0 ? cp.rest : (circ ? (cur.rest || 10) : 5));
+      sel.value = String(val);
+    });
+  };
+
+  WORK_OPTS.forEach((v) => {
+    const b = document.createElement("button");
+    b.className = "cfg-pill"; b.dataset.v = v;
+    b.textContent = v === 0 ? "padrão" : v + "s";
+    b.onclick = () => { setPrefs({ work: v, byCat: clearCircCat("work") }); syncTimings(); };
+    wBox.appendChild(b);
+  });
+
+  REST_OPTS.forEach((v) => {
+    const b = document.createElement("button");
+    b.className = "cfg-pill"; b.dataset.v = v;
+    b.textContent = v + "s";
+    b.onclick = () => { setPrefs({ rest: v, byCat: clearCircCat("rest") }); syncTimings(); };
+    rBox.appendChild(b);
+  });
+
+  syncTimings();
+
+  const moreBtn = bg.querySelector("#cmore");
+  moreBtn.onclick = () => {
+    showDetails = !showDetails;
+    catBox.style.display = showDetails ? "" : "none";
+    moreBtn.textContent = showDetails ? "ocultar detalhes ▲" : "mais detalhes (por categoria) ▾";
+  };
+
+  bg.querySelector("#ccues").onchange = (e) => setPrefs({ cues: e.target.checked });
+
+  const vBox = bg.querySelector("#cvoice");
+  VOICE_OPTS.forEach((v) => {
+    const b = document.createElement("button");
+    b.className = "cfg-pill" + ((p.voice || "auto") === v.id ? " on" : "");
+    b.textContent = v.label;
+    b.onclick = () => {
+      setPrefs({ voice: v.id });
+      vBox.querySelectorAll(".cfg-pill").forEach((x) => x.classList.remove("on"));
+      b.classList.add("on");
+      say("olá, vamos treinar!");
+    };
+    vBox.appendChild(b);
+  });
+
+  const sBox = bg.querySelector("#cskip");
+  const sHint = bg.querySelector("#cskiphint");
+  const updateSkipHint = () => {
+    const cur = getPrefs().skip || [];
+    const active = SKIP_GROUPS.filter((g) => cur.includes(g.id));
+    sHint.innerHTML = active.length
+      ? active.map((g) => `<span><b>${g.label}:</b> ${g.hint}.</span>`).join("")
+      : "marque exercícios difíceis para substituí-los por etapas progressivas que te ajudam a evoluir.";
+  };
+  SKIP_GROUPS.forEach((g) => {
+    const b = document.createElement("button");
+    b.className = "cfg-pill" + ((p.skip || []).includes(g.id) ? " on" : "");
+    b.textContent = g.label;
+    b.onclick = () => {
+      const cur = new Set(getPrefs().skip || []);
+      if (cur.has(g.id)) cur.delete(g.id); else cur.add(g.id);
+      setPrefs({ skip: [...cur] });
+      b.classList.toggle("on", cur.has(g.id));
+      updateSkipHint();
+    };
+    sBox.appendChild(b);
+  });
+  updateSkipHint();
+
+  const accBox = bg.querySelector("#cacc");
+  if (u) {
+    accBox.innerHTML = `<div class="acc-box">
+        <div class="acc-av">${u.photoURL ? `<img src="${u.photoURL}" alt="">` : (u.displayName || u.email || "?")[0]}</div>
+        <div><b>${u.displayName || "atleta"}</b><span>${u.email || ""}</span></div>
+      </div>
+      <p class="acc-err" id="cerr"></p>
+      <div class="cfg-btns">
+        <button class="btn alt sm" id="cout">sair da conta</button>
+        <button class="btn danger sm" id="cdel">excluir conta</button>
+      </div>`;
+    accBox.querySelector("#cout").onclick = async () => { await c.logout(); close(); };
+    accBox.querySelector("#cdel").onclick = async () => {
+      const errEl = accBox.querySelector("#cerr");
+      if (!confirmDel) {
+        confirmDel = true;
+        errEl.textContent = "isso apaga sua conta e seu histórico da nuvem. clique de novo para confirmar.";
+        accBox.querySelector("#cdel").textContent = "confirmar exclusão";
+        return;
+      }
+      try {
+        await c.deleteAccount();
+        localStorage.removeItem("history");
+        close();
+      } catch (e) {
+        confirmDel = false;
+        accBox.querySelector("#cdel").textContent = "excluir conta";
+        errEl.textContent = e?.code === "auth/requires-recent-login"
+          ? "por segurança, saia e entre novamente antes de excluir a conta."
+          : (e?.message || "não foi possível excluir a conta.");
+      }
+    };
+  } else {
+    accBox.innerHTML = `<button class="btn alt sm" id="clogin">${ic("user")} entrar ou criar conta</button>`;
+    accBox.querySelector("#clogin").onclick = () => { close(); accountSheet(); };
+  }
+
   bg.onclick = (e) => { if (e.target === bg) close(); };
   document.body.appendChild(bg);
 }
@@ -237,6 +350,7 @@ const ICONS = {
   trophy: '<path d="M6 3h12v6.5a6 6 0 0 1-12 0z" fill="currentColor"/><path d="M6 5H3.5a2.2 2.2 0 0 0 0 4.4H6M18 5h2.5a2.2 2.2 0 0 1 0 4.4H18" stroke="currentColor" stroke-width="2.2"/><rect x="10.2" y="14.5" width="3.6" height="4.2" fill="currentColor"/><rect x="6.5" y="18.5" width="11" height="3" rx="1.5" fill="currentColor"/><path d="M8.5 5.5v3.5" stroke="#fff9" stroke-width="1.5"/>',
   home: '<path d="M2.5 11.2 12 3l9.5 8.2v1.2h-2.2V21h-5.3v-6.2h-4V21H4.7v-8.6H2.5z" fill="currentColor"/><path d="M8.5 8.2 12 5.3l3.5 2.9" stroke="#fff8" stroke-width="1.4"/>',
   moon: '<path d="M13.2 2.5a9.5 9.5 0 1 0 8.3 13.8A7.6 7.6 0 0 1 13.2 2.5z" fill="currentColor"/><path d="M7.5 10.5a5 5 0 0 1 2.2-4.2" stroke="#fff8" stroke-width="1.4"/>',
+  sun: '<circle cx="12" cy="12" r="4.8" fill="currentColor"/><path d="M12 2.2v2.4M12 19.4v2.4M2.2 12h2.4M19.4 12h2.4M5 5l1.7 1.7M17.3 17.3 19 19M19 5l-1.7 1.7M6.7 17.3 5 19" stroke="currentColor" stroke-width="2.4"/><path d="M10.2 9.8a2.4 2.4 0 0 1 2.8-.5" stroke="#fff9" stroke-width="1.3"/>',
   rotate: '<path d="M20.5 12a8.5 8.5 0 1 1-2.5-6l2.5-2.5V10h-6.5l2.3-2.3A6 6 0 1 0 18 12z" fill="currentColor"/>',
   chair: '<rect x="5" y="3" width="3.2" height="18" rx="1.4" fill="currentColor"/><rect x="5" y="11.5" width="14" height="3.2" rx="1.4" fill="currentColor"/><rect x="15.8" y="12.5" width="3.2" height="8.5" rx="1.4" fill="currentColor"/><rect x="5" y="6" width="9" height="3" rx="1.4" fill="currentColor"/>',
   palette: '<path fill="currentColor" fill-rule="evenodd" d="M12 2.2C6.5 2.2 2.2 6.5 2.2 12s4.3 9.8 9.8 9.8c1.1 0 1.9-.8 1.9-1.8 0-.5-.2-.9-.5-1.2-.3-.3-.4-.7-.4-1.1 0-.9.8-1.7 1.7-1.7h2c3 0 5.3-2.3 5.3-5.2 0-4.9-4.5-8.6-10-8.6zM7.5 10a1.5 1.5 0 1 0 0 3 1.5 1.5 0 1 0 0-3zm2.3-4a1.5 1.5 0 1 0 0 3 1.5 1.5 0 1 0 0-3zm4.7 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 1 0 0-3zm2.7 3.7a1.5 1.5 0 1 0 0 3 1.5 1.5 0 1 0 0-3z"/>',
@@ -334,10 +448,10 @@ function figure(id, fixedK) {
   const obj = { svg, tick(now) {
     try {
       const n = frames.length, k = fixedK ?? Math.max(0, now - start) / 1000 / an.speed;
-      const i = Math.floor(k) % n, u = k - Math.floor(k), f = ease(u);
+      const i = an.linear ? 0 : Math.floor(k) % n, u = k - Math.floor(k), f = an.linear ? u : ease(u);
       const P0 = frames[(i - 1 + n) % n], A = frames[i], B = frames[(i + 1) % n], P3 = frames[(i + 2) % n];
       const L = (a, b) => a + (b - a) * f;
-      const S1 = (fn) => n === 2 ? L(fn(A), fn(B)) : hermite(fn(P0), fn(A), fn(B), fn(P3), u);
+      const S1 = (fn) => (n === 2 || an.linear) ? L(fn(A), fn(B)) : hermite(fn(P0), fn(A), fn(B), fn(P3), u);
       const S2 = (fn) => [S1((x) => fn(x)[0]), S1((x) => fn(x)[1])];
       const H = S2((x) => x.hip), t = S1((x) => x.t), hd = S1((x) => x.hd);
       const S = [H[0] + Math.sin(t * RAD) * LEN.torso, H[1] - Math.cos(t * RAD) * LEN.torso];
@@ -358,7 +472,15 @@ function figure(id, fixedK) {
   live.add(obj); obj.tick(performance.now());
   return obj;
 }
-(function loop(now) { live.forEach((o) => { if (!o.svg.isConnected) live.delete(o); else o.tick(now); }); requestAnimationFrame(loop); })(0);
+(function loop(now) {
+  const modalOpen = Boolean(document.querySelector(".sheet-bg"));
+  const player = document.getElementById("player");
+  live.forEach((o) => {
+    if (!o.svg.isConnected) live.delete(o);
+    else if (!modalOpen && (!player || player.contains(o.svg))) o.tick(now);
+  });
+  requestAnimationFrame(loop);
+})(0);
 
 // ---------- card virável: frente = animação, verso = foto + dica ----------
 function flipCard(id, cls = "", caption = true) {
@@ -403,10 +525,11 @@ function home() {
   chips.querySelector(".on")?.scrollIntoView({ behavior: "instant", inline: "center", block: "nearest" });
   const list = document.getElementById("list");
   WORKOUTS.filter((w) => selCat === "todos" || w.cat === selCat).forEach((w) => {
+    const exList = resolveEx(w);
     const c = document.createElement("div"); c.className = "card glass";
-    c.appendChild(thumb(w.ex[0]));
+    c.appendChild(thumb(exList[0]));
     const t = document.createElement("div");
-    t.innerHTML = `<h3>${w.title}</h3><p><span>${ic("clock")} ${Math.round(totalSeconds(w) / 60)} min</span><span>${ic("flame")} ~${workoutKcal(w)} kcal</span><span>${ic("list")} ${w.ex.length} ex.</span><span>${ic("dumbbell")} ${w.level}</span></p>${w.equip ? `<p class="eq">${ic("chair")} usa: ${w.equip}</p>` : ""}`;
+    t.innerHTML = `<h3>${w.title}</h3><p><span>${ic("clock")} ${Math.round(totalSeconds(w) / 60)} min</span><span>${ic("flame")} ~${workoutKcal(w)} kcal</span><span>${ic("list")} ${exList.length} ex.</span><span>${ic("dumbbell")} ${w.level}</span></p>${w.equip ? `<p class="eq">${ic("chair")} usa: ${w.equip}</p>` : ""}`;
     c.appendChild(t);
     const g = document.createElement("div"); g.className = "go"; g.innerHTML = ic("chevron"); c.appendChild(g);
     c.onclick = () => detail(w); list.appendChild(c);
@@ -415,18 +538,19 @@ function home() {
 
 function detail(w) {
   curView = "detail";
-  const ch = !w.pos;
+  const ch = isCircuit(w), exList = resolveEx(w), adapted = isAdapted(w);
   $app.innerHTML = `<button class="back">${ic("back")} voltar</button>
   <div class="hero" style="--h:${w.hue}"><h1>${w.title}</h1>
   <p><span>${ic("clock")} ${Math.round(totalSeconds(w) / 60)} min</span><span>${ic("flame")} ~${workoutKcal(w)} kcal</span><span>${ic("repeat")} ${w.rounds} ${w.rounds > 1 ? "voltas" : "volta"}</span><span>${effWork(w)}s / pausa ${effRest(w)}s</span><span>${ic("dumbbell")} ${w.level}</span></p>
-  ${w.equip ? `<p>${ic("chair")} improvise com: ${w.equip}</p>` : ""}</div>
+  ${w.equip ? `<p>${ic("chair")} improvise com: ${w.equip}</p>` : ""}
+  ${adapted ? `<p>${ic("settings")} adaptado com progressões (configurações)</p>` : ""}</div>
   <p class="hintline">${ic("rotate")} toque num card para virar e ver a foto e a dica</p>
   <div class="grid" id="exs"></div>
   ${ch ? `<div class="challenge glass"><div class="ch-ic">${ic("flame")}</div><div><small>desafio final</small><h3>prancha · ${challengeSec(w)}s</h3><p>segure até o fim, sem baixar o quadril.</p></div></div>` : ""}
   <button class="btn">${ic("play")} começar treino</button>`;
   $app.querySelector(".back").onclick = home;
   const exs = document.getElementById("exs");
-  w.ex.forEach((id) => exs.appendChild(flipCard(id)));
+  exList.forEach((id) => exs.appendChild(flipCard(id)));
   $app.querySelector(".btn").onclick = () => play(w);
 }
 
@@ -436,20 +560,53 @@ function beep(f = 880, d = 0.12) {
   try { actx = actx || new AudioContext(); const o = actx.createOscillator(), g = actx.createGain();
     o.frequency.value = f; o.connect(g); g.connect(actx.destination); g.gain.value = 0.15; o.start(); o.stop(actx.currentTime + d); } catch (e) {}
 }
-function say(t) { try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = "pt-BR"; speechSynthesis.speak(u); } catch (e) {} }
+let cachedVoices = [];
+const loadVoices = () => { try { cachedVoices = speechSynthesis.getVoices() || []; } catch (e) {} };
+loadVoices();
+try { speechSynthesis.addEventListener?.("voiceschanged", loadVoices); } catch (e) {}
+
+function pickVoice(prefId) {
+  if (!cachedVoices.length) loadVoices();
+  const pt = cachedVoices.filter((v) => /^pt/i.test(v.lang));
+  const br = pt.filter((v) => /pt[-_]br/i.test(v.lang));
+  const pool = br.length ? br : pt;
+  const isMale = (v) => /antonio|daniel|felipe|fabio|humberto|julio|nicolau|valerio|duarte|tiago|ricardo|donato|male|masculin/i.test(v.name);
+  const isFem = (v) => /francisca|maria|thalita|luciana|joana|heloisa|raquel|vitoria|camila|fernanda|yara|elza|leila|leticia|manuela|brenda|giovanna|female|feminin/i.test(v.name);
+  const males = pool.filter(isMale);
+  const fems = pool.filter((v) => isFem(v) || (!isMale(v) && /google/i.test(v.name)));
+  const fallback = pool[0] || null;
+  if (prefId === "f1") return { voice: fems[0] || fallback, pitch: fems[0] ? 1.02 : 1.12, rate: 1.0 };
+  if (prefId === "f2") return { voice: fems[1] || fems[0] || fallback, pitch: fems[1] ? 1.04 : 1.24, rate: 1.05 };
+  if (prefId === "m1") return { voice: males[0] || fallback, pitch: males[0] ? 0.98 : 0.76, rate: 0.98 };
+  if (prefId === "m2") return { voice: males[1] || males[0] || fallback, pitch: males[1] ? 0.92 : 0.64, rate: 0.94 };
+  return { voice: fallback, pitch: 1.0, rate: 1.0 };
+}
+
+function say(t) {
+  try {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(t);
+    u.lang = "pt-BR";
+    const chosen = pickVoice(getPrefs().voice || "auto");
+    if (chosen.voice) u.voice = chosen.voice;
+    u.pitch = chosen.pitch;
+    u.rate = chosen.rate;
+    speechSynthesis.speak(u);
+  } catch (e) {}
+}
 
 // ---------- player ----------
 function buildSteps(w) {
   const nm = (id) => EXERCISES[id].name;
-  const wk = effWork(w), rs = effRest(w), rr = effRoundRest(w);
-  const s = [{ type: "prep", dur: 10, id: w.ex[0], title: "prepare-se!", next: nm(w.ex[0]) }];
-  for (let r = 1; r <= w.rounds; r++) w.ex.forEach((id, i) => {
-    s.push({ type: "work", dur: wk, id, title: nm(id), info: `${w.rounds > 1 ? `volta ${r}/${w.rounds} · ` : ""}exercício ${i + 1}/${w.ex.length}` });
-    const last = i === w.ex.length - 1;
-    if (!last) s.push({ type: "rest", dur: rs, id: w.ex[i + 1], title: "pausa", next: nm(w.ex[i + 1]) });
-    else if (r < w.rounds) s.push({ type: "roundrest", dur: rr, id: w.ex[0], title: "volta " + r + " concluída — descanse", next: nm(w.ex[0]) });
+  const list = resolveEx(w), wk = effWork(w), rs = effRest(w), rr = effRoundRest(w);
+  const s = [{ type: "prep", dur: 10, id: list[0], title: "prepare-se!", next: nm(list[0]) }];
+  for (let r = 1; r <= w.rounds; r++) list.forEach((id, i) => {
+    s.push({ type: "work", dur: wk, id, title: nm(id), info: `${w.rounds > 1 ? `volta ${r}/${w.rounds} · ` : ""}exercício ${i + 1}/${list.length}` });
+    const last = i === list.length - 1;
+    if (!last) s.push({ type: "rest", dur: rs, id: list[i + 1], title: "pausa", next: nm(list[i + 1]) });
+    else if (r < w.rounds) s.push({ type: "roundrest", dur: rr, id: list[0], title: "volta " + r + " concluída — descanse", next: nm(list[0]) });
   });
-  if (!w.pos) {
+  if (isCircuit(w)) {
     s.push({ type: "rest", dur: rs, id: "plank", title: "respire! agora vem o desafio", next: "prancha" });
     s.push({ type: "challenge", dur: challengeSec(w), id: "plank", title: "prancha", info: "desafio final" });
   }
@@ -474,14 +631,33 @@ function play(w) {
   const CIRC = 2 * Math.PI * 54;
   const close = () => { document.body.style.overflow = ""; clearInterval(iv); wake?.release?.(); speechSynthesis?.cancel(); el.remove(); };
 
-  const quit = () => { close(); detail(w); };
-  const finish = () => {
+  const quit = () => {
+    if (elapsed < 60) { close(); detail(w); return; }
+    const wasPaused = paused;
+    paused = true;
+    speechSynthesis?.cancel();
+    const bg = document.createElement("div"); bg.className = "sheet-bg";
+    const sec = Math.round(elapsed), kcal = estimateKcal(w, sec);
+    bg.innerHTML = `<div class="sheet"><h2>encerrar treino?</h2>
+      <p class="acc-note">você já fez <b>${fmt(sec)}</b> (~${kcal} kcal). quer salvar esse tempo no seu histórico?</p>
+      <button class="btn" id="qcont">continuar treino</button>
+      <button class="btn alt sm" id="qfin">finalizar e salvar agora</button>
+      <button class="acc-sw" id="qdrop">sair sem salvar</button></div>`;
+    const resume = () => { bg.remove(); paused = wasPaused; last = performance.now(); const pp = document.getElementById("pp"); if (pp) pp.innerHTML = ic(paused ? "play" : "pause"); };
+    bg.querySelector("#qcont").onclick = resume;
+    bg.querySelector("#qfin").onclick = () => { bg.remove(); finish(true); };
+    bg.querySelector("#qdrop").onclick = () => { bg.remove(); close(); detail(w); };
+    bg.onclick = (e) => { if (e.target === bg) resume(); };
+    document.body.appendChild(bg);
+  };
+  const finish = (early = false) => {
     clearInterval(iv); wake?.release?.();
     const sec = Math.round(elapsed), kcal = estimateKcal(w, sec);
     store.add({ id: w.id, t: Date.now(), sec, kcal });
-    beep(1200, .4); say("treino concluído! parabéns!");
+    beep(1200, .4); say(early ? "treino salvo! bom trabalho!" : w.pre ? "aquecimento concluído! bom treino!" : "treino concluído! parabéns!");
     el.className = "done-bg"; el.style.background = "";
-    el.innerHTML = `<div class="done"><div class="trophy">${ic("trophy")}</div><h1>${w.pos ? "alongamento concluído!" : "treino concluído!"}</h1><p style="margin-top:6px">${w.title}</p>
+    const doneTitle = early ? "treino encerrado e salvo!" : w.pos ? "alongamento concluído!" : w.pre ? "aquecimento concluído!" : "treino concluído!";
+    el.innerHTML = `<div class="done"><div class="trophy">${ic("trophy")}</div><h1>${doneTitle}</h1><p style="margin-top:6px">${w.title}</p>
       <div class="big">${fmt(sec)}</div><p>de treino · ~${kcal} kcal</p>
       ${w.post ? `<button class="btn alt" id="post">${ic("moon")} alongar agora</button>` : ""}
       <button class="btn" id="home">voltar ao início</button></div>`;
@@ -512,7 +688,7 @@ function play(w) {
     document.getElementById("nxt").onclick = () => go(idx + 1);
     document.getElementById("pp").onclick = () => { paused = !paused; document.getElementById("pp").innerHTML = ic(paused ? "play" : "pause"); };
     cueQueue = [];
-    if (big && s.dur >= 20) {
+    if (big && s.dur >= 20 && getPrefs().cues !== false) {
       const cues = EXERCISES[s.id]?.cues || [];
       if (s.dur >= 45 && cues.length >= 2) {
         const c1 = nextCue(s.id), c2 = nextCue(s.id);

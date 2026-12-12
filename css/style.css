@@ -29,7 +29,7 @@ body::before,body::after{content:"";position:fixed;border-radius:50%;pointer-eve
   background:radial-gradient(circle at 30% 28%,#fff 0,#fff9 12%,#fff2 45%,#fff5 70%,#fff8 100%);box-shadow:inset 0 0 20px #fff8,0 0 30px #fff4}
 body::before{width:220px;height:220px;right:-70px;top:90px}
 body::after{width:150px;height:150px;left:-50px;bottom:120px}
-#app{position:relative;z-index:1;max-width:560px;margin:0 auto;min-height:100vh;padding:20px 16px 50px}
+#app{position:relative;z-index:1;isolation:isolate;max-width:560px;margin:0 auto;min-height:100vh;padding:20px 16px 50px}
 svg.ic{width:1.2em;height:1.2em;fill:none;stroke:none;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.22em;filter:drop-shadow(0 1px 1px #0003)}
 h1,h2,h3{font-family:var(--f-head);font-weight:600}
 h1{font-size:32px;color:#fff;text-shadow:0 2px 0 var(--c2),0 4px 10px var(--sh);letter-spacing:.5px}
@@ -175,7 +175,7 @@ svg.anim .wall{stroke-width:3}
 @media (max-height:700px){.stage{width:min(72vw,40vh,260px)}.timer{width:118px;height:118px}.big{font-size:48px}.pctl{padding:6px 0 12px}}
 
 /* seletor de temas */
-.sheet-bg{position:fixed;inset:0;z-index:30;background:#0006;display:flex;align-items:flex-end;justify-content:center;animation:fade .2s}
+.sheet-bg{position:fixed;inset:0;z-index:30;background:#0006;display:flex;align-items:flex-end;justify-content:center;animation:fade .2s;transform:translateZ(0)}
 .sheet{width:100%;max-width:560px;padding:20px 16px 28px;border-radius:26px 26px 0 0;background:linear-gradient(180deg,#fff,var(--c3));box-shadow:0 -8px 30px #0005;animation:up .3s cubic-bezier(.3,1.3,.5,1)}
 .sheet h2{margin:0 0 12px}
 .theme{display:flex;align-items:center;gap:12px;width:100%;padding:12px;margin-bottom:10px;border-radius:18px;border:2px solid #fff;cursor:pointer;color:var(--c5);font:500 17px var(--f-head);
@@ -218,7 +218,21 @@ svg.anim .wall{stroke-width:3}
 .cfg-pill{border:1.5px solid #fff;border-radius:16px;padding:6px 12px;font:600 13px var(--f-head);color:var(--c5);cursor:pointer;
   background:linear-gradient(180deg,#fff,#ffffffaa);box-shadow:0 2px 6px var(--sh)}
 .cfg-pill.on{color:#fff;border-color:var(--c4l);background:linear-gradient(180deg,var(--c4l),var(--c4) 50%,var(--c4d) 51%,var(--c4));text-shadow:0 1px 1px #0006}
+.cfg-more{display:inline-flex;align-items:center;gap:4px;margin-top:10px;padding:6px 12px;border-radius:14px;border:1px solid #fff;background:#ffffffaa;color:var(--c2);font:600 12px var(--f-head);cursor:pointer;box-shadow:0 2px 5px var(--sh)}
+.cfg-cats{margin-top:8px;padding:10px;border-radius:16px;background:#ffffff99;border:1.5px solid #fff;display:flex;flex-direction:column;gap:6px}
+.cfg-cat-hd,.cfg-cat-row{display:grid;grid-template-columns:1fr 78px 78px;gap:6px;align-items:center}
+.cfg-cat-hd{font-size:11px;opacity:.68;padding:0 2px 2px}
+.cfg-cat-row span{font-size:12px;display:flex;align-items:center;gap:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cfg-cat-row select{width:100%;padding:5px 6px;border-radius:10px;border:1px solid color-mix(in srgb,var(--c5) 18%,transparent);background:#fff;color:var(--c5);font:600 12px var(--f-head);text-transform:lowercase;cursor:pointer}
 .cfg-btns{display:flex;gap:8px;margin-top:6px}
+.cfg-hint{font-size:12px;line-height:1.45;opacity:.84;margin-top:8px;display:flex;flex-direction:column;gap:4px}
+.cfg-hint b{color:var(--c2);font-weight:700}
+.cfg-toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px;padding:10px 12px;border-radius:16px;background:#ffffffaa;border:1.5px solid #fff;cursor:pointer;font-size:14px;color:var(--c5)}
+.cfg-toggle input{display:none}
+.cfg-toggle i{position:relative;width:44px;height:24px;flex:none;border-radius:99px;background:color-mix(in srgb,var(--c5) 22%,transparent);transition:background .2s;box-shadow:inset 0 2px 4px #0002}
+.cfg-toggle i::after{content:"";position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 2px 4px #0004;transition:transform .2s}
+.cfg-toggle input:checked+i{background:linear-gradient(180deg,var(--c1l),var(--c1))}
+.cfg-toggle input:checked+i::after{transform:translateX(20px)}
 .btn.sm{padding:11px 14px;font-size:15px;margin:4px 0}
 .btn.danger{border-color:#ff99a8;background:linear-gradient(180deg,#ff758c,#d62246 50%,#9b1430 51%,#d62246);box-shadow:0 4px 12px #d6224655,inset 0 1px 2px #fffb}
 @keyframes fade{from{opacity:0}}@keyframes up{from{transform:translateY(40px);opacity:0}}
