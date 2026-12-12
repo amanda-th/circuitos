@@ -240,7 +240,7 @@ const EXERCISES = {
     anim: { speed: 1.8, frames: [
       { hip: [46, 70], sh: [72, 64], a: [175, 175], fhand: [84, 84.5], fep: [-0.4, 1], foot: [13, 83] },
       { hip: [46, 68.5], sh: [72, 62.5], a: [175, 175], fhand: [84, 84.5], fep: [-0.4, 1], foot: [13, 83] }] } },
-  deadbug: { name: "inseto morto (alternando lados)", muscles: "core e abdômen",
+  deadbug: { name: "inseto morto (alternando lados)", muscles: "core e abdômen", img: "Dead_Bug",
     tip: "deitada de costas com a lombar colada no chão, braços para o teto e joelhos a 90°. estenda um braço atrás da cabeça e a perna oposta à frente, alternando. excelente base para calistenia!",
     cues: ["mantenha a lombar bem colada no chão o tempo todo", "faça o movimento devagar, estendendo braço e perna opostos", "solte o ar enquanto estende a perna"],
     anim: { speed: 0.72, mirror: true, frames: [

@@ -70,17 +70,23 @@ const WORKOUTS = [
     ex: ["reach","chest","tricepstretch_r","tricepstretch_l","catcow","cobra","childs"] },
 ];
 
-// Preferências salvas do usuário (0 = usar padrão do treino)
+// Preferências salvas do usuário (0 = usar padrão do treino) — com cache em memória
+let _prefsCache = null;
 const getPrefs = () => {
+  if (_prefsCache) return _prefsCache;
   try {
     const raw = JSON.parse(localStorage.getItem("prefs") || "{}");
-    return Object.assign({ work: 0, rest: 10, cues: true, voice: "auto", byCat: {}, skip: [] }, raw, {
+    _prefsCache = Object.assign({ work: 0, rest: 10, cues: true, voice: "auto", byCat: {}, skip: [] }, raw, {
       byCat: raw.byCat || {},
       skip: Array.isArray(raw.skip) ? raw.skip : [],
     });
-  } catch (e) { return { work: 0, rest: 10, cues: true, voice: "auto", byCat: {}, skip: [] }; }
+  } catch (e) { _prefsCache = { work: 0, rest: 10, cues: true, voice: "auto", byCat: {}, skip: [] }; }
+  return _prefsCache;
 };
-const setPrefs = (p) => localStorage.setItem("prefs", JSON.stringify(Object.assign(getPrefs(), p)));
+const setPrefs = (p) => {
+  _prefsCache = Object.assign({}, getPrefs(), p);
+  localStorage.setItem("prefs", JSON.stringify(_prefsCache));
+};
 const setCatPref = (cat, field, val) => {
   const p = getPrefs();
   p.byCat = Object.assign({}, p.byCat);
@@ -128,6 +134,17 @@ const isAdapted = (w) => {
   const r = resolveEx(w);
   return r.length !== w.ex.length || r.some((id, i) => id !== w.ex[i]);
 };
+const effEquip = (w) => {
+  const list = resolveEx(w), seen = new Set(), items = [];
+  list.forEach((id) => {
+    const eq = EXERCISES[id]?.equip;
+    if (!eq) return;
+    const key = eq.split(" ")[0];
+    if (!seen.has(key)) { seen.add(key); items.push(eq); }
+  });
+  if (!items.length) return "";
+  return items.length === 1 ? items[0] : items.slice(0, -1).join(", ") + " e " + items[items.length - 1];
+};
 
 const isCircuit = (w) => !w.pos && !w.pre;
 const effWork = (w) => {
@@ -166,9 +183,14 @@ const KCAL_RATE = {
   abs: { iniciante: 5.0, intermediário: 6.2, avançado: 7.4 },
 };
 const workoutKcal = (w) => {
-  const activeSec = w.rounds * resolveEx(w).length * effWork(w) + (isCircuit(w) ? challengeSec(w) : 0);
+  const list = resolveEx(w);
+  const activeSec = w.rounds * list.length * effWork(w) + (isCircuit(w) ? challengeSec(w) : 0);
   const restSec = Math.max(0, totalSeconds(w) - activeSec);
-  const rate = KCAL_RATE[w.cat]?.[w.level] || 6.5;
+  let rate = KCAL_RATE[w.cat]?.[w.level] || 6.5;
+  if (isAdapted(w)) {
+    const skips = getPrefs().skip || [];
+    if (skips.includes("jumps") || skips.includes("burpee")) rate *= 0.9;
+  }
   return Math.round((activeSec / 60) * rate + (restSec / 60) * 2.0);
 };
 const estimateKcal = (w, sec) => Math.max(1, Math.round(workoutKcal(w) * (sec / Math.max(1, totalSeconds(w)))));

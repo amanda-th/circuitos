@@ -1,8 +1,8 @@
 ﻿const $app = document.getElementById("app");
 const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 const store = {
-  get: () => JSON.parse(localStorage.getItem("history") || "[]"),
-  set(list) { localStorage.setItem("history", JSON.stringify(list)); },
+  get: () => { try { return JSON.parse(localStorage.getItem("history") || "[]"); } catch (e) { return []; } },
+  set(list) { try { localStorage.setItem("history", JSON.stringify(list)); } catch (e) {} },
   add(e) {
     const h = this.get(); h.push(e); this.set(h);
     window.cloud?.saveSession?.(e)?.catch?.(() => {});
@@ -410,6 +410,12 @@ function prep(f) {
 }
 
 const live = new Set();
+const visMap = new WeakMap();
+const visObs = typeof IntersectionObserver !== "undefined"
+  ? new IntersectionObserver((entries) => {
+      entries.forEach((e) => { const o = visMap.get(e.target); if (o) o.vis = e.isIntersecting; });
+    }, { rootMargin: "80px" })
+  : null;
 function figure(id, fixedK) {
   const an = EXERCISES[id].anim, frames = an.frames.map(prep);
   const svg = document.createElementNS(NS, "svg");
@@ -445,7 +451,7 @@ function figure(id, fixedK) {
   if (pr?.type === "box") { propBox.setAttribute("x", pr.x - pr.w / 2); propBox.setAttribute("y", 88 - pr.h); propBox.setAttribute("width", pr.w); propBox.setAttribute("height", pr.h); }
   if (pr?.type === "wall") { wall.setAttribute("x1", pr.x); wall.setAttribute("x2", pr.x); wall.setAttribute("y1", 88); wall.setAttribute("y2", 88 - pr.h); }
   const start = performance.now();
-  const obj = { svg, tick(now) {
+  const obj = { svg, vis: true, tick(now) {
     try {
       const n = frames.length, k = fixedK ?? Math.max(0, now - start) / 1000 / an.speed;
       const i = an.linear ? 0 : Math.floor(k) % n, u = k - Math.floor(k), f = an.linear ? u : ease(u);
@@ -469,16 +475,20 @@ function figure(id, fixedK) {
       setC(bun, [HD[0] + bx * Math.cos(tr) - by * Math.sin(tr), HD[1] + bx * Math.sin(tr) + by * Math.cos(tr)]);
     } catch (e) { /* uma animação com erro não derruba o app */ }
   } };
-  live.add(obj); obj.tick(performance.now());
+  live.add(obj);
+  if (visObs) { visMap.set(svg, obj); visObs.observe(svg); }
+  obj.tick(performance.now());
   return obj;
 }
 (function loop(now) {
-  const modalOpen = Boolean(document.querySelector(".sheet-bg"));
-  const player = document.getElementById("player");
-  live.forEach((o) => {
-    if (!o.svg.isConnected) live.delete(o);
-    else if (!modalOpen && (!player || player.contains(o.svg))) o.tick(now);
-  });
+  if (!document.hidden) {
+    const modalOpen = Boolean(document.querySelector(".sheet-bg"));
+    const player = document.getElementById("player");
+    live.forEach((o) => {
+      if (!o.svg.isConnected) { visObs?.unobserve(o.svg); live.delete(o); }
+      else if (o.vis && !modalOpen && (!player || player.contains(o.svg))) o.tick(now);
+    });
+  }
   requestAnimationFrame(loop);
 })(0);
 
@@ -486,7 +496,7 @@ function figure(id, fixedK) {
 function flipCard(id, cls = "", caption = true) {
   const ex = EXERCISES[id], d = document.createElement("div");
   d.className = "flip " + cls;
-  const photo = ex.img ? `<div class="photo"><img class="a" src="assets/img/${ex.img}_0.jpg" alt=""><img class="b" src="assets/img/${ex.img}_1.jpg" alt=""></div>` : "";
+  const photo = ex.img ? `<div class="photo"><img class="a" src="assets/img/${ex.img}_0.jpg" alt="" loading="lazy" decoding="async"><img class="b" src="assets/img/${ex.img}_1.jpg" alt="" loading="lazy" decoding="async"></div>` : "";
   d.innerHTML = `<div class="flip-in">
     <div class="face front"><div class="cap-wrap"></div>${caption ? `<div class="cap">${ex.name}</div>` : ""}<span class="hint">${ic("rotate")}</span></div>
     <div class="face rev ${ex.img ? "" : "nophoto"}">${photo}<div class="tip"><b>${ex.name}</b>${ex.equip ? `<em>${ic("chair")} ${ex.equip}</em>` : ""}<p>${ex.tip}</p></div><span class="hint">${ic("rotate")}</span></div></div>`;
@@ -525,11 +535,11 @@ function home() {
   chips.querySelector(".on")?.scrollIntoView({ behavior: "instant", inline: "center", block: "nearest" });
   const list = document.getElementById("list");
   WORKOUTS.filter((w) => selCat === "todos" || w.cat === selCat).forEach((w) => {
-    const exList = resolveEx(w);
+    const exList = resolveEx(w), eq = effEquip(w);
     const c = document.createElement("div"); c.className = "card glass";
     c.appendChild(thumb(exList[0]));
     const t = document.createElement("div");
-    t.innerHTML = `<h3>${w.title}</h3><p><span>${ic("clock")} ${Math.round(totalSeconds(w) / 60)} min</span><span>${ic("flame")} ~${workoutKcal(w)} kcal</span><span>${ic("list")} ${exList.length} ex.</span><span>${ic("dumbbell")} ${w.level}</span></p>${w.equip ? `<p class="eq">${ic("chair")} usa: ${w.equip}</p>` : ""}`;
+    t.innerHTML = `<h3>${w.title}</h3><p><span>${ic("clock")} ${Math.round(totalSeconds(w) / 60)} min</span><span>${ic("flame")} ~${workoutKcal(w)} kcal</span><span>${ic("list")} ${exList.length} ex.</span><span>${ic("dumbbell")} ${w.level}</span></p>${eq ? `<p class="eq">${ic("chair")} usa: ${eq}</p>` : ""}`;
     c.appendChild(t);
     const g = document.createElement("div"); g.className = "go"; g.innerHTML = ic("chevron"); c.appendChild(g);
     c.onclick = () => detail(w); list.appendChild(c);
@@ -538,11 +548,11 @@ function home() {
 
 function detail(w) {
   curView = "detail";
-  const ch = isCircuit(w), exList = resolveEx(w), adapted = isAdapted(w);
+  const ch = isCircuit(w), exList = resolveEx(w), adapted = isAdapted(w), eq = effEquip(w);
   $app.innerHTML = `<button class="back">${ic("back")} voltar</button>
   <div class="hero" style="--h:${w.hue}"><h1>${w.title}</h1>
   <p><span>${ic("clock")} ${Math.round(totalSeconds(w) / 60)} min</span><span>${ic("flame")} ~${workoutKcal(w)} kcal</span><span>${ic("repeat")} ${w.rounds} ${w.rounds > 1 ? "voltas" : "volta"}</span><span>${effWork(w)}s / pausa ${effRest(w)}s</span><span>${ic("dumbbell")} ${w.level}</span></p>
-  ${w.equip ? `<p>${ic("chair")} improvise com: ${w.equip}</p>` : ""}
+  ${eq ? `<p>${ic("chair")} improvise com: ${eq}</p>` : ""}
   ${adapted ? `<p>${ic("settings")} adaptado com progressões (configurações)</p>` : ""}</div>
   <p class="hintline">${ic("rotate")} toque num card para virar e ver a foto e a dica</p>
   <div class="grid" id="exs"></div>
@@ -557,8 +567,12 @@ function detail(w) {
 // ---------- som / voz ----------
 let actx;
 function beep(f = 880, d = 0.12) {
-  try { actx = actx || new AudioContext(); const o = actx.createOscillator(), g = actx.createGain();
-    o.frequency.value = f; o.connect(g); g.connect(actx.destination); g.gain.value = 0.15; o.start(); o.stop(actx.currentTime + d); } catch (e) {}
+  try {
+    actx = actx || new AudioContext();
+    if (actx.state === "suspended") actx.resume();
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.frequency.value = f; o.connect(g); g.connect(actx.destination); g.gain.value = 0.15; o.start(); o.stop(actx.currentTime + d);
+  } catch (e) {}
 }
 let cachedVoices = [];
 const loadVoices = () => { try { cachedVoices = speechSynthesis.getVoices() || []; } catch (e) {} };
@@ -712,7 +726,7 @@ function play(w) {
     }
   }
   const iv = setInterval(() => {
-    const now = performance.now(), dt = (now - last) / 1000; last = now;
+    const now = performance.now(), dt = Math.min(0.5, Math.max(0, (now - last) / 1000)); last = now;
     if (paused) return;
     left -= dt; elapsed += dt;
     if (left <= 0) go(idx + 1); else update();
