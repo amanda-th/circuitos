@@ -565,13 +565,16 @@ function detail(w) {
 }
 
 // ---------- som / voz ----------
-let actx;
+let actx, suspendTimer;
+try { if (navigator.audioSession) navigator.audioSession.type = "transient-duck"; } catch (e) {}
 function beep(f = 880, d = 0.12) {
   try {
     actx = actx || new AudioContext();
     if (actx.state === "suspended") actx.resume();
     const o = actx.createOscillator(), g = actx.createGain();
     o.frequency.value = f; o.connect(g); g.connect(actx.destination); g.gain.value = 0.15; o.start(); o.stop(actx.currentTime + d);
+    clearTimeout(suspendTimer);
+    suspendTimer = setTimeout(() => { try { if (actx?.state === "running") actx.suspend(); } catch (e) {} }, (d + 0.25) * 1000);
   } catch (e) {}
 }
 let cachedVoices = [];
